@@ -6871,22 +6871,38 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   agentTypeFilter:
   - Nurse
+  - Patient
+  - Physician
+  - Resident physician
+  - Visitor
+  - Shift nurse
+  - Head of the ED
+  - Paramedic
+  - Porter
+  - Cleaning patient areas
+  - Triage nurse
   taskFilter:
   - Medicine distribution
-  agentFlags: 1
-  taskFlags: 0
-  file: /home/raphael/Documents/EBD-Toolkit/Data_ABM/Simulation_3.csv
-  compare: 1
-  fileComp: /home/raphael/Documents/EBD-TK/Data_ABM/Simulation_3.csv
-  agentTypeFilterComp:
-  - Physician
-  - Visitor
-  - Head of the ED
-  taskFilterComp:
+  - Undergoing triage
   - monitoring patients
+  - Patient round
   - Supporting family member
+  - Writing report
   - Monitoring patients
-  agentFlagsComp: 84
+  - Wheeling patient on a stretcher
+  - Bringing wheelchair
+  - Cleaner
+  - Admitting patient in waiting area
+  agentFlags: -1
+  taskFlags: 0
+  fileName: /home/raphael/Documents/EBD-Toolkit/Data_ABM/Simulation.csv
+  compare: 0
+  fileNameCompare: /home/raphael/Documents/EBD-Toolkit/Data_ABM/Simulation_3.csv
+  agentTypeFilterComp:
+  - Nurse
+  taskFilterComp:
+  - Medicine distribution
+  agentFlagsComp: 1
   taskFlagsComp: -1
   corner1: {fileID: 9252517}
   corner2: {fileID: 1874734002}
@@ -6920,7 +6936,7 @@ MonoBehaviour:
     m_Mode: 0
     m_NumColorKeys: 8
     m_NumAlphaKeys: 2
-  gradientComp:
+  gradientCompare:
     serializedVersion: 2
     key0: {r: 0.7372549, g: 0.9019608, b: 0.85490197, a: 1}
     key1: {r: 0.33333334, g: 0.6392157, b: 0.8039216, a: 1}
@@ -6950,7 +6966,7 @@ MonoBehaviour:
     m_NumColorKeys: 8
     m_NumAlphaKeys: 2
   resolution: 0.5
-  height: 1
+  height: 0.69
   threshold: 0.9
   delim: ;
 --- !u!1 &1239101915
