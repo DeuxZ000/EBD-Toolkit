@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 705507994}
-  m_IndirectSpecularColor: {r: 0.7375837, g: 0.7525315, b: 0.767709, a: 1}
+  m_IndirectSpecularColor: {r: 0.741066, g: 0.7549395, b: 0.7718552, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -124,7 +124,7 @@ NavMeshSettings:
     preserveTilesOutsideBounds: 0
     debug:
       m_Flags: 0
-  m_NavMeshData: {fileID: 23800000, guid: 088dcbbe9dbf52f45ac97a8f840fb270, type: 2}
+  m_NavMeshData: {fileID: 23800000, guid: 3174a4b9f5d79dab2a9fb02eb8ca639a, type: 2}
 --- !u!1 &2150101
 GameObject:
   m_ObjectHideFlags: 0
@@ -249,7 +249,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9252517}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 17, y: -5, z: 65.5}
+  m_LocalPosition: {x: 17, y: 1.5, z: 65.5}
   m_LocalScale: {x: 0.2, y: 0.2, z: 0.2}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2062,7 +2062,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1176989546
 Transform:
   m_ObjectHideFlags: 0
@@ -6895,9 +6895,9 @@ MonoBehaviour:
   - Admitting patient in waiting area
   agentFlags: -1
   taskFlags: -1
-  fileName: /home/raphael/Documents/EBD-Toolkit/Data_ABM/Simulation.csv
+  fileName: /home/raphael/Documents/EBD-Toolkit/Data_ABM/Figure.csv
   compare: 1
-  fileNameCompare: /home/raphael/Documents/EBD-Toolkit/Data_ABM/Simulation_3.csv
+  fileNameCompare: /home/raphael/Documents/EBD-Toolkit/Data_ABM/Figure.csv
   agentTypeFilterComp:
   - Nurse
   taskFilterComp:
@@ -6939,7 +6939,7 @@ MonoBehaviour:
   gradientCompare:
     serializedVersion: 2
     key0: {r: 0.7372549, g: 0.9019608, b: 0.85490197, a: 1}
-    key1: {r: 0.33333334, g: 0.6392157, b: 0.8039216, a: 0}
+    key1: {r: 0.33333334, g: 0.6392157, b: 0.8039216, a: 1}
     key2: {r: 0.28627452, g: 0.3254902, b: 0.6901961, a: 1}
     key3: {r: 0.15294118, g: 0.15294118, b: 0.21960784, a: 0}
     key4: {r: 0.22745098, g: 0.12941177, b: 0.14901961, a: 0}
@@ -6955,7 +6955,7 @@ MonoBehaviour:
     ctime6: 56173
     ctime7: 65535
     atime0: 0
-    atime1: 32768
+    atime1: 65535
     atime2: 65535
     atime3: 0
     atime4: 0
@@ -6964,10 +6964,10 @@ MonoBehaviour:
     atime7: 0
     m_Mode: 0
     m_NumColorKeys: 8
-    m_NumAlphaKeys: 3
-  resolution: 0.5
+    m_NumAlphaKeys: 2
+  resolution: 0.25
   height: 0.69
-  threshold: 1
+  threshold: 0.5
   delim: ;
 --- !u!1 &1239101915
 GameObject:
@@ -8861,7 +8861,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1800723567
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8879,22 +8879,22 @@ MonoBehaviour:
     m_Bits: 960
   heatmapGradient:
     serializedVersion: 2
-    key0: {r: 0, g: 0, b: 0.2, a: 1}
-    key1: {r: 0.13333334, g: 0.06666667, b: 0.3137255, a: 1}
-    key2: {r: 0.36862746, g: 0.09019608, b: 0.49803922, a: 0}
-    key3: {r: 0.5921569, g: 0.17254902, b: 0.49803922, a: 0}
-    key4: {r: 0.827451, g: 0.25882354, b: 0.42745098, a: 0}
-    key5: {r: 0.972549, g: 0.45882353, b: 0.36078432, a: 0}
-    key6: {r: 0.99607843, g: 0.73333335, b: 0.5019608, a: 0}
-    key7: {r: 0.9843137, g: 0.9882353, b: 0.7490196, a: 0}
-    ctime0: 0
-    ctime1: 9362
-    ctime2: 18724
-    ctime3: 28086
-    ctime4: 37449
-    ctime5: 46811
-    ctime6: 56173
-    ctime7: 65535
+    key0: {r: 0.36862746, g: 0.30980393, b: 0.63529414, a: 0.39215687}
+    key1: {r: 0.2784314, g: 0.62352943, b: 0.7019608, a: 0.39215687}
+    key2: {r: 0.6313726, g: 0.8509804, b: 0.6431373, a: 0}
+    key3: {r: 0.9254902, g: 0.96862745, b: 0.63529414, a: 0}
+    key4: {r: 0.99607843, g: 0.9098039, b: 0.6, a: 0}
+    key5: {r: 0.9843137, g: 0.64705884, b: 0.36078432, a: 0}
+    key6: {r: 0.88235295, g: 0.31764707, b: 0.2901961, a: 0}
+    key7: {r: 0.61960787, g: 0.003921569, b: 0.25882354, a: 0}
+    ctime0: 771
+    ctime1: 3084
+    ctime2: 5397
+    ctime3: 7710
+    ctime4: 11565
+    ctime5: 15227
+    ctime6: 18697
+    ctime7: 28334
     atime0: 0
     atime1: 65535
     atime2: 0
@@ -8915,28 +8915,28 @@ MonoBehaviour:
   outFileNameStatistic: 
   horizontalViewAngle: 90
   verticalViewAngle: 60
-  raysPerRaycast: 10
-  particleSize: 1
+  raysPerRaycast: 20
+  particleSize: 0.5
   h: 1
-  useAllFilesInDirectory: 0
-  rawDataDirectory: /home/raphael/Documents/EBD-TK/Data_VR
-  rawDataFileName: /home/raphael/Documents/EBD-TK/Data_VR/Virtual_Reality_17.csv
-  outProcessedDataFileName: Data_VR_Processed/Data_VR_Virtual_Reality_17_processed.csv
-  outSummarizedDataFileName: Data_VR_Summarized/Data_VR_Virtual_Reality_17_summarized.csv
+  useAllFilesInDirectory: 1
+  rawDataDirectory: /home/raphael/Documents/EBD-Toolkit/Data_VR
+  rawDataFileName: /home/raphael/Documents/EBD-Toolkit/Data_VR/Figure_1.csv
+  outProcessedDataFileName: Data_VR_Processed/all_files_in_Data_VR_processed.csv
+  outSummarizedDataFileName: Data_VR_Summarized/all_files_in_Data_VR_summarized.csv
   inProcessedDataFileName: 
   inSummarizedDataFileName: 
   visualizeHeatmap: 1
-  visualizeTrajectory: 0
+  visualizeTrajectory: 1
   trajectoryGradient:
     serializedVersion: 2
-    key0: {r: 0, g: 0, b: 0.2, a: 1}
-    key1: {r: 0.13333334, g: 0.06666667, b: 0.3137255, a: 1}
-    key2: {r: 0.36862746, g: 0.09019608, b: 0.49803922, a: 0}
-    key3: {r: 0.5921569, g: 0.17254902, b: 0.49803922, a: 0}
-    key4: {r: 0.827451, g: 0.25882354, b: 0.42745098, a: 0}
-    key5: {r: 0.972549, g: 0.45882353, b: 0.36078432, a: 0}
-    key6: {r: 0.99607843, g: 0.73333335, b: 0.5019608, a: 0}
-    key7: {r: 0.9843137, g: 0.9882353, b: 0.7490196, a: 0}
+    key0: {r: 0.61960787, g: 0.003921569, b: 0.25882354, a: 1}
+    key1: {r: 0.88235295, g: 0.31764707, b: 0.2901961, a: 1}
+    key2: {r: 0.9843137, g: 0.64705884, b: 0.36078432, a: 0}
+    key3: {r: 0.99607843, g: 0.9098039, b: 0.6, a: 0}
+    key4: {r: 0.9254902, g: 0.96862745, b: 0.63529414, a: 0}
+    key5: {r: 0.6313726, g: 0.8509804, b: 0.6431373, a: 0}
+    key6: {r: 0.2784314, g: 0.62352943, b: 0.7019608, a: 0}
+    key7: {r: 0.36862746, g: 0.30980393, b: 0.63529414, a: 0}
     ctime0: 0
     ctime1: 9362
     ctime2: 18724
@@ -8958,21 +8958,21 @@ MonoBehaviour:
     m_NumAlphaKeys: 2
   shortestPathGradient:
     serializedVersion: 2
-    key0: {r: 0, g: 0, b: 0.2, a: 1}
-    key1: {r: 0.13333334, g: 0.06666667, b: 0.3137255, a: 1}
-    key2: {r: 0.36862746, g: 0.09019608, b: 0.49803922, a: 0}
-    key3: {r: 0.5921569, g: 0.17254902, b: 0.49803922, a: 0}
-    key4: {r: 0.827451, g: 0.25882354, b: 0.42745098, a: 0}
-    key5: {r: 0.972549, g: 0.45882353, b: 0.36078432, a: 0}
-    key6: {r: 0.99607843, g: 0.73333335, b: 0.5019608, a: 0}
+    key0: {r: 1, g: 0, b: 0, a: 1}
+    key1: {r: 1, g: 0, b: 0, a: 1}
+    key2: {r: 0.9843137, g: 0.9882353, b: 0.7490196, a: 0}
+    key3: {r: 0.9843137, g: 0.9882353, b: 0.7490196, a: 0}
+    key4: {r: 0.9843137, g: 0.9882353, b: 0.7490196, a: 0}
+    key5: {r: 0.9843137, g: 0.9882353, b: 0.7490196, a: 0}
+    key6: {r: 0.9843137, g: 0.9882353, b: 0.7490196, a: 0}
     key7: {r: 0.9843137, g: 0.9882353, b: 0.7490196, a: 0}
     ctime0: 0
-    ctime1: 9362
-    ctime2: 18724
-    ctime3: 28086
-    ctime4: 37449
-    ctime5: 46811
-    ctime6: 56173
+    ctime1: 65535
+    ctime2: 65535
+    ctime3: 65535
+    ctime4: 65535
+    ctime5: 65535
+    ctime6: 65535
     ctime7: 65535
     atime0: 0
     atime1: 65535
@@ -8983,17 +8983,17 @@ MonoBehaviour:
     atime6: 0
     atime7: 0
     m_Mode: 0
-    m_NumColorKeys: 8
+    m_NumColorKeys: 2
     m_NumAlphaKeys: 2
   visualizeShortestPath: 1
   inferStartLocation: 1
   startLocation: {fileID: 0}
   endLocation: {fileID: 667973666}
   reuseHeatmap: 0
-  pathWidth: 1
+  pathWidth: 0.5
   lineRendererMaterial: {fileID: 2100000, guid: 3af5fe3055b01104da5bd5d9b385a8e1,
     type: 2}
-  heatmapMaterial: {fileID: 2100000, guid: 89a61e4eeead5404c9ccccfaeb93e5c5, type: 2}
+  heatmapMaterial: {fileID: 2100000, guid: 3af5fe3055b01104da5bd5d9b385a8e1, type: 2}
   generateSummarizedDataFile: 1
 --- !u!4 &1800723568
 Transform:
@@ -9031,7 +9031,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: e326b2d933873374fb7eaa22a6d326a2, type: 2}
+  - {fileID: 2100000, guid: 3af5fe3055b01104da5bd5d9b385a8e1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -14107,7 +14107,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1874734002}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -44.5, y: 3, z: -28.8}
+  m_LocalPosition: {x: -44.5, y: 1, z: -28.8}
   m_LocalScale: {x: 0.2, y: 0.2, z: 0.2}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -14301,7 +14301,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1882211084
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14380,9 +14380,9 @@ MonoBehaviour:
   fontSize: 10
   resize: 1
   offset: 0
-  traceLength: 10000
+  traceLength: 0
   dataFolder: Data_ABM
-  fileName: Simulation
+  fileName: Figure
   sampleInterval: 0.1
 --- !u!4 &1882211086
 Transform:
@@ -179355,15 +179355,15 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5182746582765054610}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8b4d11258700c8fda9635a96291545ce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   sampleInterval: 0.1
-  fileName: /home/raphael/Documents/EBD-TK/Data_VR/Virtual_Reality.csv
+  fileName: /home/raphael/Documents/EBD-Toolkit/Data_VR/Figure.csv
   useCustomSubDirectory: 0
-  directory: /home/raphael/Documents/EBD-TK/Data_VR
+  directory: /home/raphael/Documents/EBD-Toolkit/Data_VR
   targetProximity: 2
   target: {fileID: 667973666}
   view: {fileID: 0}
