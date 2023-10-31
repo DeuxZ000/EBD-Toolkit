@@ -10841,7 +10841,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!81 &134438866
 AudioListener:
   m_ObjectHideFlags: 0
@@ -54973,7 +54973,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!136 &667973663
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -79606,11 +79606,11 @@ GameObject:
   - component: {fileID: 963194229}
   m_Layer: 0
   m_Name: Oregon Top Camera
-  m_TagString: MainCamera
+  m_TagString: Oregon
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!81 &963194226
 AudioListener:
   m_ObjectHideFlags: 0
@@ -102285,9 +102285,9 @@ MonoBehaviour:
   - Admitting patient in waiting area
   agentFlags: -1
   taskFlags: -1
-  file: Data_ABM/Figure.csv
+  fileName: 
   compare: 0
-  fileComp: Data_ABM/Figure.csv
+  fileNameCompare: 
   agentTypeFilterComp:
   - Nurse
   taskFilterComp:
@@ -102326,7 +102326,7 @@ MonoBehaviour:
     m_Mode: 0
     m_NumColorKeys: 8
     m_NumAlphaKeys: 2
-  gradientComp:
+  gradientCompare:
     serializedVersion: 2
     key0: {r: 1, g: 1, b: 1, a: 1}
     key1: {r: 1, g: 1, b: 1, a: 1}
@@ -348462,7 +348462,12 @@ PrefabInstance:
     - target: {fileID: 1040285682416252687, guid: 2a8126c70cb65801a85bc37bbbed4931,
         type: 3}
       propertyPath: mouseSensitivity
-      value: 500
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 1040285683543432198, guid: 2a8126c70cb65801a85bc37bbbed4931,
+        type: 3}
+      propertyPath: movementSpeed
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 5297085145653715552, guid: 2a8126c70cb65801a85bc37bbbed4931,
         type: 3}
@@ -348472,7 +348477,7 @@ PrefabInstance:
     - target: {fileID: 5297085145653715552, guid: 2a8126c70cb65801a85bc37bbbed4931,
         type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5297085145653715567, guid: 2a8126c70cb65801a85bc37bbbed4931,
         type: 3}
