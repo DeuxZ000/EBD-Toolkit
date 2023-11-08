@@ -238854,7 +238854,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1800723567
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -238912,12 +238912,11 @@ MonoBehaviour:
   raysPerRaycast: 25
   particleSize: 0.2
   h: 1
-  useAllFilesInDirectory: 1
-  rawDataDirectory: /home/raphael/Downloads/EBD_FinalSubmission_LorinWiedemeier/01_Unity
-    Project/EBD-Toolkit-Lorin/Data_VR/TASK1_VISITOR
-  rawDataFileName: /home/raphael/Desktop/EBD_beni_03/RawData/5 data all/20_MedicineRoom_PatientRoom.csv
-  outProcessedDataFileName: Data_VR_Processed/all_files_in_TASK1_VISITOR_processed.csv
-  outSummarizedDataFileName: Data_VR_Summarized/all_files_in_TASK1_VISITOR_summarized.csv
+  useAllFilesInDirectory: 0
+  rawDataDirectory: /home/raphael/Documents/EBD-Toolkit/Data_VR
+  rawDataFileName: /home/raphael/Documents/EBD-Toolkit/Data_VR/Test_2023-10-31_0.csv
+  outProcessedDataFileName: Data_VR_Processed/Data_VR_Test_2023-10-31_0_processed.csv
+  outSummarizedDataFileName: Data_VR_Summarized/Data_VR_Test_2023-10-31_0_summarized.csv
   inProcessedDataFileName: 
   inSummarizedDataFileName: 
   visualizeHeatmap: 1
@@ -1088578,7 +1088577,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5182746582765054610}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8b4d11258700c8fda9635a96291545ce, type: 3}
   m_Name: 
