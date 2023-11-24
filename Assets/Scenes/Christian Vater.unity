@@ -124,7 +124,7 @@ NavMeshSettings:
     preserveTilesOutsideBounds: 0
     debug:
       m_Flags: 0
-  m_NavMeshData: {fileID: 23800000, guid: 3174a4b9f5d79dab2a9fb02eb8ca639a, type: 2}
+  m_NavMeshData: {fileID: 23800000, guid: 23e40138ba201dc87a152caf1ed877bc, type: 2}
 --- !u!64 &59355
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -238909,14 +238909,14 @@ MonoBehaviour:
   outFileNameStatistic: 
   horizontalViewAngle: 90
   verticalViewAngle: 60
-  raysPerRaycast: 25
+  raysPerRaycast: 1
   particleSize: 0.2
-  h: 1
+  kernelSize: 1
   useAllFilesInDirectory: 0
   rawDataDirectory: /home/raphael/Documents/EBD-Toolkit/Data_VR
-  rawDataFileName: /home/raphael/Documents/EBD-Toolkit/Data_VR/Test_2023-10-31_0.csv
-  outProcessedDataFileName: Data_VR_Processed/Data_VR_Test_2023-10-31_0_processed.csv
-  outSummarizedDataFileName: Data_VR_Summarized/Data_VR_Test_2023-10-31_0_summarized.csv
+  rawDataFileName: /home/raphael/Documents/EBD-Toolkit/Data_VR/PosDataS01S02.csv
+  outProcessedDataFileName: Data_VR_Processed/Data_VR_PosDataS01S02_processed.csv
+  outSummarizedDataFileName: Data_VR_Summarized/Data_VR_PosDataS01S02_summarized.csv
   inProcessedDataFileName: 
   inSummarizedDataFileName: 
   visualizeHeatmap: 1
@@ -238991,6 +238991,28 @@ MonoBehaviour:
     type: 2}
   heatmapMaterial: {fileID: 2100000, guid: a7519b7f6a1d7478a9104a4d9ffce95c, type: 2}
   generateSummarizedDataFile: 1
+  showTrajectoryProgressively: 0
+  replayDuration: 1
+  useQuaternion: 1
+  positionXColumnName: xGlobalPosition
+  positionYColumnName: yGlobalPosition
+  positionZColumnName: zGlobalPosition
+  directionXColumnName: DirectionX
+  directionYColumnName: DirectionY
+  directionZColumnName: DirectionZ
+  upXColumnName: UpX
+  upYColumnName: UpY
+  upZColumnName: UpZ
+  rightXColumnName: RightX
+  rightYColumnName: RightY
+  rightZColumnName: RightZ
+  timeColumnName: LogTime
+  quaternionWColumnName: GlobalRotation1
+  quaternionXColumnName: GlobalRotation2
+  quaternionYColumnName: GlobalRotation3
+  quaternionZColumnName: GlobalRotation4
+  multipleTrialsInOneFile: 1
+  trialColumnName: Trial_id
 --- !u!4 &1800723568
 Transform:
   m_ObjectHideFlags: 0
