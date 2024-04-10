@@ -492,7 +492,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &50260610
 Transform:
   m_ObjectHideFlags: 0
@@ -601,7 +601,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &164306851
 Transform:
   m_ObjectHideFlags: 0
@@ -1299,7 +1299,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!136 &667973663
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -7941,9 +7941,9 @@ MonoBehaviour:
   - Admitting patient in waiting area
   agentFlags: -1
   taskFlags: -1
-  fileName: 
+  fileName: Data_ABM/Figure.csv
   compare: 0
-  fileNameCompare: 
+  fileNameCompare: Data_ABM/Figure.csv
   agentTypeFilterComp:
   - Nurse
   taskFilterComp:
@@ -10237,7 +10237,9 @@ MonoBehaviour:
   outFileNameStatistic: 
   horizontalViewAngle: 90
   verticalViewAngle: 60
-  raysPerRaycast: 25
+  numRaysPerRayCast: 100
+  maxNumRays: 1000
+  numRayCast: 0
   particleSize: 0.2
   kernelSize: 1
   useAllFilesInDirectory: 1
@@ -10312,6 +10314,7 @@ MonoBehaviour:
     m_NumAlphaKeys: 2
   visualizeShortestPath: 1
   inferStartLocation: 1
+  inferEndLocation: 1
   startLocation: {fileID: 0}
   endLocation: {fileID: 122272339}
   reuseHeatmap: 0
@@ -10319,6 +10322,7 @@ MonoBehaviour:
   lineRendererMaterial: {fileID: 2100000, guid: 3af5fe3055b01104da5bd5d9b385a8e1,
     type: 2}
   heatmapMaterial: {fileID: 2100000, guid: a7519b7f6a1d7478a9104a4d9ffce95c, type: 2}
+  csvDelimiter: ','
   generateSummarizedDataFile: 1
   showTrajectoryProgressively: 0
   replayDuration: 10
@@ -10342,6 +10346,7 @@ MonoBehaviour:
   quaternionZColumnName: QuaternionZ
   multipleTrialsInOneFile: 0
   trialColumnName: Trial
+  filters: []
 --- !u!4 &1800723568
 Transform:
   m_ObjectHideFlags: 0
@@ -15712,7 +15717,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1882211084
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15780,7 +15785,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1882211083}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c2a0329a2f5adbb44ac23a18e928d611, type: 3}
   m_Name: 
@@ -49747,7 +49752,7 @@ PrefabInstance:
     - target: {fileID: 5297085145653715552, guid: 2a8126c70cb65801a85bc37bbbed4931,
         type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5297085145653715567, guid: 2a8126c70cb65801a85bc37bbbed4931,
         type: 3}
@@ -300746,7 +300751,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4294967295
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!1 &7964860844822061190
 GameObject:
   m_ObjectHideFlags: 0
