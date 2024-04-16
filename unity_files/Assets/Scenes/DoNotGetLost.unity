@@ -352,7 +352,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1800723566}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 05cd78038aa45d38fa685f3a456dae7e, type: 3}
   m_Name: 
@@ -404,12 +404,11 @@ MonoBehaviour:
   numRayCast: 0
   particleSize: 0.2
   kernelSize: 1
-  useAllFilesInDirectory: 1
-  rawDataDirectory: /home/raphael/Downloads/EBD_FinalSubmission_LorinWiedemeier/01_Unity
-    Project/EBD-Toolkit-Lorin/Data_VR/TASK1_VISITOR
-  rawDataFileName: /home/raphael/Desktop/EBD_beni_03/RawData/5 data all/20_MedicineRoom_PatientRoom.csv
-  outProcessedDataFileName: Data_VR_Processed/all_files_in_TASK1_VISITOR_processed.csv
-  outSummarizedDataFileName: Data_VR_Summarized/all_files_in_TASK1_VISITOR_summarized.csv
+  useAllFilesInDirectory: 0
+  rawDataDirectory: /home/raphael/Documents/EBD-Toolkit/unity_files/Data/VirtualWalkthrough/Raw
+  rawDataFileName: /home/raphael/Documents/EBD-Toolkit/unity_files/Data/VirtualWalkthrough/Raw/PosDataS01S02S03.csv
+  outProcessedDataFileName: Data/VirtualWalkthrough/Processed/PosDataS01S02S03_processed.csv
+  outSummarizedDataFileName: Data/VirtualWalkthrough/Final/PosDataS01S02S03_final.csv
   inProcessedDataFileName: 
   inSummarizedDataFileName: 
   visualizeHeatmap: 1
@@ -488,10 +487,10 @@ MonoBehaviour:
   generateSummarizedDataFile: 1
   showTrajectoryProgressively: 0
   replayDuration: 10
-  useQuaternion: 0
-  positionXColumnName: PositionX
-  positionYColumnName: PositionY
-  positionZColumnName: PositionZ
+  useQuaternion: 1
+  positionXColumnName: xGlobalPosition
+  positionYColumnName: yGlobalPosition
+  positionZColumnName: zGlobalPosition
   directionXColumnName: DirectionX
   directionYColumnName: DirectionY
   directionZColumnName: DirectionZ
@@ -502,12 +501,15 @@ MonoBehaviour:
   rightYColumnName: RightY
   rightZColumnName: RightZ
   timeColumnName: Time
-  quaternionWColumnName: QuaternionW
-  quaternionXColumnName: QuaternionX
-  quaternionYColumnName: QuaternionY
-  quaternionZColumnName: QuaternionZ
-  multipleTrialsInOneFile: 0
-  trialColumnName: Trial
+  quaternionWColumnName: GlobalRotation1
+  quaternionXColumnName: GlobalRotation2
+  quaternionYColumnName: GlobalRotation3
+  quaternionZColumnName: GlobalRotation4
+  multipleTrialsInOneFile: 1
+  keyColumns:
+    List:
+    - Trial_id
+    - VPN_id
   filters: []
 --- !u!4 &1800723568
 Transform:
@@ -37858,7 +37860,7 @@ PrefabInstance:
     - target: {fileID: 5297085145653715552, guid: 2a8126c70cb65801a85bc37bbbed4931,
         type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5297085145653715567, guid: 2a8126c70cb65801a85bc37bbbed4931,
         type: 3}
