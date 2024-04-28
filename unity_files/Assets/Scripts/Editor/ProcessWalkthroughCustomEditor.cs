@@ -76,12 +76,15 @@ public class ProcessWalkthroughCustomEditor : Editor
                 // If the not all files in the directory are used, we need to choose a new file name.
                 if (!processor.useAllFilesInDirectory)
                 {
-                    ChooseRawDataFile(Directory.GetFiles(processor.rawDataDirectory)[0]);
+                    CustomEditorUtils.ChooseRawDataFile(
+                        ref processor.rawDataDirectory,
+                        Directory.GetFiles(processor.rawDataDirectory)[0]
+                    );
                 }
             }
         }
 
-        GUILayout.Label(GetPathFromProjectRoot(processor.rawDataDirectory));
+        GUILayout.Label(CustomEditorUtils.GetPathFromProjectRoot(processor.rawDataDirectory));
 
         GUILayout.EndHorizontal();
 
@@ -94,7 +97,10 @@ public class ProcessWalkthroughCustomEditor : Editor
             if (!processor.useAllFilesInDirectory)
             {
                 // The toggle was previously on, but is now switched off. In this case we need to choose a specific file.
-                ChooseRawDataFile(Directory.GetFiles(processor.rawDataDirectory)[0]);
+                CustomEditorUtils.ChooseRawDataFile(
+                    ref processor.rawDataDirectory,
+                    Directory.GetFiles(processor.rawDataDirectory)[0]
+                );
             }
         }
 
@@ -104,7 +110,10 @@ public class ProcessWalkthroughCustomEditor : Editor
         EditorGUI.BeginDisabledGroup(processor.useAllFilesInDirectory);
         if (GUILayout.Button("Choose raw data file", GUILayout.Width(buttonWidth)))
         {
-            ChooseRawDataFile(processor.rawDataFileName);
+            CustomEditorUtils.ChooseRawDataFile(
+                ref processor.rawDataDirectory,
+                processor.rawDataFileName
+            );
         }
         SetDerivedDirNames();
         GUILayout.Label(Path.GetFileName(processor.rawDataFileName));
@@ -113,25 +122,15 @@ public class ProcessWalkthroughCustomEditor : Editor
 
         GUILayout.BeginHorizontal();
         EditorGUILayout.PrefixLabel("Processed data file name:");
-        GUILayout.TextField(GetPathFromProjectRoot(processor.outProcessedDataFileName));
+        GUILayout.TextField(CustomEditorUtils.GetPathFromProjectRoot(processor.outProcessedDataFileName));
 
         GUILayout.EndHorizontal();
 
         GUILayout.BeginHorizontal();
         EditorGUILayout.PrefixLabel("Summarized data file name:");
-        GUILayout.TextField(GetPathFromProjectRoot(processor.outSummarizedDataFileName));
+        GUILayout.TextField(CustomEditorUtils.GetPathFromProjectRoot(processor.outSummarizedDataFileName));
 
         GUILayout.EndHorizontal();
-
-        if (GUILayout.Button("Delete file", GUILayout.Width(buttonWidth)))
-        {
-            string fileNameToDelete = EditorUtility.OpenFilePanel("Delete file", DefaultPaths.RawDataPath, "csv");
-
-            if (fileNameToDelete != "")
-            {
-                FileUtil.DeleteFileOrDirectory(fileNameToDelete);
-            }
-        }
 
         GUILayout.Label("Column Names", EditorStyles.boldLabel);
         EditorGUI.indentLevel += 2;
@@ -416,32 +415,5 @@ public class ProcessWalkthroughCustomEditor : Editor
                 processor.useAllFilesInDirectory
             )
         );
-    }
-
-    void ChooseRawDataFile(string defaultFileName)
-    {
-        string newRawDataFileName = EditorUtility.OpenFilePanel("Choose raw data file", processor.rawDataDirectory, "csv");
-        if (newRawDataFileName == "")
-        {
-            // The user has aborted the file-selection process. Revert to old file name.
-            newRawDataFileName = defaultFileName;
-        }
-        processor.rawDataFileName = newRawDataFileName;
-    }
-
-    // This assumes that the Unity project is called `unity_files`
-    string GetPathFromProjectRoot(string fullPath)
-    {
-        string[] pathComponents = fullPath.Split(Path.DirectorySeparatorChar);
-
-        // If the pathComponents contain `unity_files`, we want to return the path from the first occurence of `unity_files`.
-        if (pathComponents.Contains("unity_files"))
-        {
-            int unityFilesIndex = Array.IndexOf(pathComponents, "unity_files");
-            return Path.Combine(pathComponents.Skip(unityFilesIndex).ToArray());
-        }
-
-        // Else the path is outside the unity project, and it's safer to just print the full path.
-        return fullPath;
     }
 }

@@ -1,6 +1,7 @@
 ﻿using UnityEngine;
 using UnityEditor;
 using System.IO;
+using EBD;
 
 [CustomEditor(typeof(CaptureWalkthrough))]
 public class CaptureWalkthroughCustomEditor : Editor
@@ -16,27 +17,26 @@ public class CaptureWalkthroughCustomEditor : Editor
 
         EditorGUILayout.BeginHorizontal();
 
-        if (GUILayout.Button("Choose subdirectory"))
+        if (GUILayout.Button("Choose directory"))
         {
-            string directoryName = EditorUtility.OpenFolderPanel("Choose subdirectory", "RawData", "Default");
+            string newRawDirectoryName = EditorUtility.OpenFolderPanel("Choose directory to write data to", "", DefaultPaths.RawDataPath);
 
             // If the user cancels the action, an empty string will be returned. In that case we do not want to make 
             // any modifications.
-            if (directoryName != "")
+            if (newRawDirectoryName != "" && newRawDirectoryName != capture.dataDirectory)
             {
-                capture.directory = directoryName;
+                capture.dataDirectory = newRawDirectoryName;
             }
         }
 
-        string[] splitDirectories = capture.directory.Split('/');
-        GUILayout.Label(splitDirectories[splitDirectories.Length - 2] + '/' + splitDirectories[splitDirectories.Length -1]);
+        GUILayout.Label(CustomEditorUtils.GetPathFromProjectRoot(capture.dataDirectory));
 
         EditorGUILayout.EndHorizontal();
 
         if (EditorGUI.EndChangeCheck())
         {
             // Retrigger file name choice if directory was changed.
-            string fileName = capture.directory + "/" + Path.GetFileName(capture.fileName);
+            string fileName = capture.dataDirectory + "/" + Path.GetFileName(capture.fileName);
             
             // If the user cancels the action, an empty string will be returned. In that case we do not want to make 
             // any modifications.
@@ -52,7 +52,7 @@ public class CaptureWalkthroughCustomEditor : Editor
 
         if (GUILayout.Button("Choose (base) file name")) 
         {
-            string fileName = EditorUtility.SaveFilePanel("Select file name", capture.directory, "capture", "csv");
+            string fileName = EditorUtility.SaveFilePanel("Select file name", capture.dataDirectory, "capture", "csv");
             
             // If the user cancels the action, an empty string will be returned. In that case we do not want to make 
             // any modifications.
@@ -67,17 +67,6 @@ public class CaptureWalkthroughCustomEditor : Editor
 
         EditorGUILayout.Space();
 
-        if (GUILayout.Button("Delete file"))
-        {
-            string fileNameToDelete = EditorUtility.OpenFilePanel("Delete file", "RawData", "csv");
-            if (fileNameToDelete != "")
-            {
-                FileUtil.DeleteFileOrDirectory(fileNameToDelete);
-            }
-        }
-
-        EditorGUILayout.Space();
-
         capture.sampleInterval = EditorGUILayout.Slider("Sample Interval", capture.sampleInterval, 0.05f, 1.0f);
 
         capture.target = EditorGUILayout.ObjectField(
@@ -88,7 +77,7 @@ public class CaptureWalkthroughCustomEditor : Editor
         ) as Transform;
 
         capture.targetProximity = EditorGUILayout.Slider(
-            new GUIContent("Target proximity", "How close has the player have to get such that the task is solved"), 
+            new GUIContent("Target proximity", "How close has the player have to get to the target"), 
             capture.targetProximity, 
             0.5f, 
             2.0f
