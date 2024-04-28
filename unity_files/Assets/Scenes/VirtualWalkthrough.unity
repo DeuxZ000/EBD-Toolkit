@@ -352,7 +352,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1800723566}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 05cd78038aa45d38fa685f3a456dae7e, type: 3}
   m_Name: 
@@ -395,13 +395,13 @@ MonoBehaviour:
   numRaysPerRayCast: 10
   maxNumRays: 10000
   numRayCast: 0
-  particleSize: 0.2
+  particleSize: 1
   kernelSize: 1
-  useAllFilesInDirectory: 0
+  useAllFilesInDirectory: 1
   rawDataDirectory: /home/raphael/Documents/EBD-Toolkit/unity_files/Data/VirtualWalkthrough/Raw
-  rawDataFileName: /home/raphael/Documents/EBD-Toolkit/unity_files/Data/VirtualWalkthrough/Raw/2024-04-24_13.csv
-  outProcessedDataFileName: Data/VirtualWalkthrough/Processed/2024-04-24_13_processed.csv
-  outSummarizedDataFileName: Data/VirtualWalkthrough/Final/2024-04-24_13_final.csv
+  rawDataFileName: /home/raphael/Documents/EBD-Toolkit/unity_files/Data/VirtualWalkthrough/Raw/your_walkthrough.csv
+  outProcessedDataFileName: Data/VirtualWalkthrough/Processed/all_files_in_Raw_processed.csv
+  outSummarizedDataFileName: Data/VirtualWalkthrough/Final/all_files_in_Raw_final.csv
   inProcessedDataFileName: 
   isVisualAttentionEnabled: 1
   isTrajectoryVisEnabled: 1
@@ -483,7 +483,7 @@ MonoBehaviour:
     type: 2}
   heatmapMaterial: {fileID: 2100000, guid: a7519b7f6a1d7478a9104a4d9ffce95c, type: 2}
   csvDelimiter: ;
-  isDataSummaryEnabled: 0
+  isDataSummaryEnabled: 1
   showTrajectoryProgressively: 0
   replayDuration: 10
   useQuaternion: 0
@@ -65874,14 +65874,14 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7883985042093444977}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8b4d11258700c8fda9635a96291545ce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   sampleInterval: 0.1
-  fileName: virtual_walkthrough
-  dataDirectory: Data/VirtualWalkthrough/Raw
+  fileName: /home/raphael/Documents/EBD-Toolkit/unity_files/Data/VirtualWalkthrough/Raw/your_walkthrough.csv
+  dataDirectory: /home/raphael/Documents/EBD-Toolkit/unity_files/Data/VirtualWalkthrough/Raw
   targetProximity: 2
   target: {fileID: 667973666}
   view: {fileID: 0}
@@ -73293,7 +73293,7 @@ MonoBehaviour:
   checkRadius: 0.5
   layerMask:
     serializedVersion: 2
-    m_Bits: 960
+    m_Bits: 4294967295
   jumpHeight: 1
 --- !u!23 &2131100310958826157
 MeshRenderer:
