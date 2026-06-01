@@ -3,6 +3,6 @@
   "requiredParticipants": 2,
   "countdownSeconds": 5,
   "nextSceneName": "LoadTrial",
-  "dataAssemblyUrl": "https://your-server.com/collect",
+  "dataAssemblyUrl": "http://localhost:8080",
   "buildFolder": "WebGLBuild"
 }
