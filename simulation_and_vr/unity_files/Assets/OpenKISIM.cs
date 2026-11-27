@@ -20,6 +20,13 @@ public class OpenKISIM : MonoBehaviour
     [Header("Internal Browser Reference")]
     public WebBrowserUIBasic internalBrowser;
 
+    [Header("Task Hook")]
+    [Tooltip("The step Target that is completed when the browser is closed.")]
+    public Target stepTarget;
+
+    [Tooltip("Step 2 (nurse). Opening KISIM after the bedside assessment is finished completes this step.")]
+    public Target nurseKisimTarget;
+
     private bool _isBrowserOpen = false;
 
     private void OnEnable()
@@ -72,8 +79,25 @@ public class OpenKISIM : MonoBehaviour
         }
     }
 
-    private void OpenSystem()
+    /// <summary>
+    /// Opens the embedded browser and loads the KISIM URL. Public so a UI button
+    /// (e.g. on the computer screen) can call it via Button.onClick.
+    /// </summary>
+    public void OpenSystem()
     {
+        Debug.Log("[OpenKISIM] OpenSystem() called.");
+
+        // Nurse (Step 2): the bedside assessment must be finished first; coming to
+        // the KISIM computer and opening it then logs/completes that step.
+        if (nurseKisimTarget != null &&
+            Database.CurrentTrial.TargetId == nurseKisimTarget.Number &&
+            PatientAssessmentPanel.AssessmentReadyToLog)
+        {
+            Debug.Log($"[OpenKISIM] Logging nurse step #{nurseKisimTarget.Number} in KISIM.");
+            PatientAssessmentPanel.AssessmentReadyToLog = false;
+            nurseKisimTarget.CompleteByRay();
+        }
+
         _isBrowserOpen = true; // Lock the script from re-triggering
         if (promptText != null) promptText.gameObject.SetActive(false);
 
@@ -162,6 +186,14 @@ public class OpenKISIM : MonoBehaviour
         {
             Debug.Log("[OpenKISIM] Notifying RegisterTest Instance.");
             RegisterTest.Instance.OnRegisteredAtComputer();
+        }
+
+        // Complete the current step Target only if it is the step in progress
+        // (prevents the nurse's visit to KISIM from completing the doctor's step).
+        if (stepTarget != null && stepTarget.Number == Database.CurrentTrial.TargetId)
+        {
+            Debug.Log($"[OpenKISIM] Completing step Target #{stepTarget.Number}.");
+            stepTarget.CompleteByRay();
         }
     }
 

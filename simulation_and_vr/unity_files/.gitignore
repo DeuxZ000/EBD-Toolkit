@@ -118,28 +118,16 @@ Assets/Scenes/SingleFloor.unity.meta
 Assets/Scenes/SampleSceneMultiplayer.unity
 Assets/Scenes/SampleSceneMultiplayer.unity.meta
 
-# Large asset folders
+# Large asset packs are copied manually to the other machine (see handoff zip),
+# NOT tracked in git (public-fork LFS is blocked, and some files >100 MB).
+Assets/Models/
 Assets/Base model/
-
-# Geometry
-*.fbx
-*.fbx.meta
-*.FBX
-*.FBX.meta
-*.jpg
-*.jpg.meta
-*.jpeg
-*.jpeg.meta
-*.png
-*.png.meta
-*.gif
-*.gif.meta
-*.JPG
-*.JPG.meta
+Assets/maanetorn/
+Assets/DenysAlmaral/
+Assets/CityPeople_Free/
+Assets/Floors/
 Assets/Geometry/
 Assets/Prefabs/Westgate Shopping Mall_Final Variant.prefab
-!Assets/Models/Model.fbx
-!Assets/Models/Model.fbx.meta
 
 # VS Code
 .vscode

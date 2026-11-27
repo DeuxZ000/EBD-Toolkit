@@ -53,6 +53,11 @@ namespace Assets.Scripts
 
         private void Awake()
         {
+            BuildTasks();
+        }
+
+        private void BuildTasks()
+        {
             // In single-player mode seed by participant id so each participant gets
             // their own shuffled order. In multiplayer mode seed by the shared
             // ExperimentId so every client generates the identical trial sequence.
@@ -102,6 +107,20 @@ namespace Assets.Scripts
                     }
                 }
             }
+        }
+
+        public void RestartFlow()
+        {
+            BuildTasks();
+            gameObject.SetActive(true);
+        }
+
+        public void FinishExperiment()
+        {
+            if (!string.IsNullOrEmpty(NextSceneName))
+                SceneManager.LoadScene(NextSceneName, LoadSceneMode.Single);
+            else
+                Debug.Log("[TrialOverview] All sessions finished (no NextSceneName).");
         }
 
         protected new void OnEnable()
@@ -201,7 +220,7 @@ namespace Assets.Scripts
             if (HintText == null) HintText = GameObject.Find("HintText")?.GetComponent<TMP_Text>();
 
             string hintMsg = currentTarget.requireInteraction
-                ? $"Step {Database.TrialResults.Count + 1}/{totalTasks}\n{currentTarget.Description}\n[Press E to complete]"
+                ? $"Step {Database.TrialResults.Count + 1}/{totalTasks}\n{currentTarget.Description}\n[Press Trigger to complete]"
                 : $"Step {Database.TrialResults.Count + 1}/{totalTasks}\n{currentTarget.Description}";
 
             if (HintText != null)
@@ -236,6 +255,10 @@ namespace Assets.Scripts
             Recorder.StartRecording();
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+
+            // Hide the panel on every client (including the one that did not click Start)
+            // so a remote client cannot start the same trial again.
+            gameObject.SetActive(false);
 
             Database.StartNewTrial(targetId, materialName);
         }
@@ -281,7 +304,14 @@ namespace Assets.Scripts
 
             if (tasks.Count == 0)
             {
-                SceneManager.LoadScene(NextSceneName, LoadSceneMode.Single);
+                if (CockpitConditionManager.Instance != null)
+                {
+                    CockpitConditionManager.Instance.ShowTransitionAndWait();
+                }
+                else
+                {
+                    SceneManager.LoadScene(NextSceneName, LoadSceneMode.Single);
+                }
                 return;
             }
 

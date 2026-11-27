@@ -14,6 +14,9 @@ public class Target : MonoBehaviour
     [Tooltip("When true, player must press E near the target to complete. When false, walking in completes.")]
     public bool requireInteraction = false;
 
+    [Tooltip("When false, the generic E/trigger completion is ignored; a custom panel must complete this step.")]
+    public bool allowDirectCompletion = true;
+
     [Tooltip("Text to show when E interaction is required. Leave empty for auto-generated.")]
     public string interactionHint;
 
@@ -22,6 +25,12 @@ public class Target : MonoBehaviour
 
     [Tooltip("When true, the target's mesh is NOT hidden when not the current target. Use for patient/tangible objects.")]
     public bool keepMeshVisible = false;
+
+    [Tooltip("Optional UI button shown while this target is the active trial. Clicking it completes the target and advances the flow.")]
+    public UnityEngine.UI.Button interactionButton;
+
+    [Tooltip("If true (default), the Interaction Button completes this target when clicked. Turn off when the button should only run your own onClick logic (e.g. start the patient walking first).")]
+    public bool buttonCompletesTarget = true;
 
     private Collider col;
     private MeshRenderer meshRenderer;
@@ -33,20 +42,73 @@ public class Target : MonoBehaviour
         meshRenderer = GetComponent<MeshRenderer>();
         meshRenderer.enabled = false;
         Database.NextTrialStarted += OnNextTrialStarted;
+
+        if (interactionButton != null)
+        {
+            if (buttonCompletesTarget) interactionButton.onClick.AddListener(CompleteByRay);
+            interactionButton.gameObject.SetActive(false);
+        }
     }
 
     private void OnDestroy()
     {
         Database.NextTrialStarted -= OnNextTrialStarted;
+
+        if (interactionButton != null && buttonCompletesTarget)
+            interactionButton.onClick.RemoveListener(CompleteByRay);
     }
 
     private void Update()
     {
-        if (requireInteraction && playerInTrigger && Input.GetKeyDown(KeyCode.E))
+        if (allowDirectCompletion && requireInteraction && playerInTrigger && Input.GetKeyDown(KeyCode.E))
         {
             Debug.Log($"[Target] E pressed on Target #{Number}");
             CompleteTrial();
         }
+    }
+
+    /// <summary>
+    /// External (e.g. XR controller) entry point equivalent to pressing E while
+    /// standing inside this target. No-op unless interaction is required and the
+    /// player is currently inside the trigger.
+    /// </summary>
+    public void CompleteByInteraction()
+    {
+        if (!allowDirectCompletion) return;
+        if (!requireInteraction || !playerInTrigger) return;
+        Debug.Log($"[Target] Interaction complete (external input) on Target #{Number}");
+        CompleteTrial();
+    }
+
+    /// <summary>
+    /// Completion entry point for UI buttons / interaction events. Unlike
+    /// <see cref="CompleteByInteraction"/> it does not require the player to be
+    /// inside the trigger, but it only fires while this target is the active trial.
+    /// </summary>
+    public void CompleteByRay()
+    {
+        if (!requireInteraction) return;
+        if (Database.CurrentTrial.TargetId != Number) return;
+        Debug.Log($"[Target] Button-selected Target #{Number}");
+        CompleteTrial();
+    }
+
+    /// <summary>
+    /// Completes this target regardless of requireInteraction, but only while it is
+    /// the active trial. Used by scripts that finish the step asynchronously
+    /// (e.g. after the patient walks to the exit).
+    /// </summary>
+    public void ForceComplete()
+    {
+        if (Database.CurrentTrial.TargetId != Number) return;
+        Debug.Log($"[Target] Force-complete Target #{Number}");
+        CompleteTrial();
+    }
+
+    private void SetInteractionButton(bool visible)
+    {
+        if (interactionButton != null)
+            interactionButton.gameObject.SetActive(visible);
     }
 
     private void OnNextTrialStarted(int targetNumber)
@@ -56,6 +118,7 @@ public class Target : MonoBehaviour
         if (!keepMeshVisible && meshRenderer != null)
             meshRenderer.enabled = isTarget;
         playerInTrigger = false;
+        SetInteractionButton(isTarget);
     }
 
     private void OnTriggerEnter(Collider other)
@@ -75,7 +138,7 @@ public class Target : MonoBehaviour
             {
                 playerInTrigger = true;
                 var hint = string.IsNullOrWhiteSpace(interactionHint)
-                    ? $"Press E: {Description}"
+                    ? $"Press Trigger: {Description}"
                     : interactionHint;
                 ShowInteractionPrompt(hint);
             }
@@ -103,6 +166,7 @@ public class Target : MonoBehaviour
     {
         Debug.Log("[Target] 确认玩家到达！正在触发任务结束...");
         HideInteractionPrompt();
+        SetInteractionButton(false);
         onTargetCompleted.Invoke();
         var syncManager = FindObjectOfType<TrialSyncManager>();
         if (syncManager != null)

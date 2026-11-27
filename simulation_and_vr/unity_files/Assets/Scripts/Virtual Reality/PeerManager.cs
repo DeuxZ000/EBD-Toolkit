@@ -2,6 +2,7 @@
 #define UBIQ_PRESENT
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -20,6 +21,7 @@ public class PeerManager : MonoBehaviour
 
     private void Start()
     {
+        Debug.Log("[PeerManager] Start() called.");
         roomClient = RoomClient.Find(this);
 
         if (roomClient == null)
@@ -28,12 +30,37 @@ public class PeerManager : MonoBehaviour
             return;
         }
 
+        Debug.Log($"[PeerManager] RoomClient found: {roomClient}");
+
         roomClient.timeoutBehaviour = RoomClient.TimeoutBehaviour.None;
 
         roomClient.Join(new Guid("4b5e1f8a-3c2d-4a9e-b1f6-7d8c0e3a9f2b"));
+        Debug.Log("[PeerManager] Join() called, subscribing to peer events.");
 
         roomClient.OnPeerAdded.AddListener(OnPeerAdded);
         roomClient.OnPeerRemoved.AddListener(OnPeerRemoved);
+
+        // Late-join recovery: Join() is asynchronous — Peers only fill up after
+        // the join round-trip completes. Retry enumerating for a few seconds.
+        StartCoroutine(LateJoinRecovery());
+    }
+
+    private IEnumerator LateJoinRecovery()
+    {
+        var deadline = Time.time + 10f;
+        while (Time.time < deadline)
+        {
+            foreach (var peer in roomClient.Peers)
+            {
+                if (peer != roomClient.Me)
+                {
+                    Debug.Log($"[PeerManager] Late-join: spawning avatar for existing peer {peer.uuid}.");
+                    SpawnAvatar(peer);
+                }
+            }
+
+            yield return new WaitForSeconds(1f);
+        }
     }
 
     private void OnDestroy()
@@ -57,14 +84,20 @@ public class PeerManager : MonoBehaviour
 
     private void OnPeerAdded(IPeer peer)
     {
-        if (remoteAvatarPrefab == null)
+        if (peer == roomClient.Me)
         {
-            Debug.LogError("[PeerManager] remoteAvatarPrefab is not assigned.");
             return;
         }
 
-        if (peer == roomClient.Me)
+        Debug.Log($"[PeerManager] OnPeerAdded for peer {peer.uuid}.");
+        SpawnAvatar(peer);
+    }
+
+    private void SpawnAvatar(IPeer peer)
+    {
+        if (remoteAvatarPrefab == null)
         {
+            Debug.LogError("[PeerManager] remoteAvatarPrefab is not assigned.");
             return;
         }
 

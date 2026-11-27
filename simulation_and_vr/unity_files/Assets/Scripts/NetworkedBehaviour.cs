@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using UnityEngine;
 using Ubiq.Messaging;
 
 /// <summary>
@@ -12,17 +13,35 @@ public abstract class NetworkedBehaviour : MonoBehaviour
 
     protected virtual void Awake()
     {
+        // The NetworkScene may not have run its own Awake yet, so retry until ready.
+        if (!TryRegister())
+            StartCoroutine(RegisterWhenReady());
+    }
+
+    private bool TryRegister()
+    {
+        if (isNetworkActive) return true;
+
         var ns = NetworkScene.Find(this);
-        if (ns == null)
-        {
-            Debug.LogError("【网络致命错误】在当前场景中找不到 NetworkScene！请确保从 Demo 场景复制了该物体并放在层级根部。");
-            isNetworkActive = false;
-            return;
-        }
+        if (ns == null) return false;
 
         // 自动向 Ubiq 的 NetworkScene 注册自己
         context = NetworkScene.Register(this);
         isNetworkActive = true;
+        return true;
+    }
+
+    private IEnumerator RegisterWhenReady()
+    {
+        var deadline = Time.time + 10f;
+        while (!isNetworkActive && Time.time < deadline)
+        {
+            yield return null;
+            TryRegister();
+        }
+
+        if (!isNetworkActive)
+            Debug.LogWarning($"[NetworkedBehaviour] {name}: could not find a NetworkScene; staying offline.");
     }
 
     // 作为一个虚方法，允许子类（LobbyManager等）重写它来接收网络消息

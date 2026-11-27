@@ -45,5 +45,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Zhuo/ed_baseline.unity
     guid: e4d0fde43d7346847a75faf281981b5b
   m_configObjects:
+    com.unity.input.settings: {fileID: 11400000, guid: 6285a96f8b6c8da4e9dfad6892d00bf0,
+      type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 8693030f01104dd4983d336016536adb,
+      type: 2}
+    com.unity.xr.openxr.settings4: {fileID: 11400000, guid: e3efb76b6a709d048a30cdc699d7be35,
       type: 2}

@@ -78,15 +78,9 @@ public class UbiqNetworkedPlayer :
         playerMovement = GetComponent<PlayerMovement>();
         mouseTracker   = GetComponentInChildren<MouseTracker>();
 
-        // Find the camera child (same logic CaptureWalkthrough uses).
-        for (int i = 0; i < transform.childCount; i++)
-        {
-            if (transform.GetChild(i).GetComponent<Camera>() != null)
-            {
-                cameraTransform = transform.GetChild(i);
-                break;
-            }
-        }
+        // Find the camera anywhere in the hierarchy (camera may be nested
+        // several levels below the body root, e.g. FPSController -> Character -> Camera).
+        cameraTransform = GetComponentInChildren<Camera>()?.transform;
 
         ApplyOwnership();
     }

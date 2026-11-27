@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.ivanmurzak.unity.mcp": "1.14.1",
     "com.ucl.ubiq": "https://github.com/UCL-VR/ubiq.git#upm",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.2d.tilemap": "1.0.0",
@@ -13,6 +14,7 @@
     "com.unity.ide.vscode": "1.2.5",
     "com.unity.postprocessing": "3.4.0",
     "com.unity.purchasing": "4.11.0",
+    "com.unity.recorder": "4.0.3",
     "com.unity.render-pipelines.universal": "14.0.12",
     "com.unity.shadergraph": "14.0.12",
     "com.unity.test-framework": "1.1.33",
@@ -23,6 +25,9 @@
     "com.unity.xr.hands": "1.5.0",
     "com.unity.xr.interaction.toolkit": "3.0.7",
     "com.unity.xr.legacyinputhelpers": "2.1.12",
+    "com.unity.xr.management": "4.7.0",
+    "com.unity.xr.openxr": "1.14.3",
+    "com.veriorpies.parrelsync": "https://github.com/VeriorPies/ParrelSync.git?path=/ParrelSync",
     "dev.voltstro.unitywebbrowser": "2.2.8",
     "dev.voltstro.unitywebbrowser.engine.cef": "2.2.8",
     "dev.voltstro.unitywebbrowser.engine.cef.win.x64": "2.2.8",
@@ -66,6 +71,14 @@
         "dev.voltstro",
         "org.nuget",
         "com.cysharp.unitask"
+      ]
+    },
+    {
+      "name": "package.openupm.com",
+      "url": "https://package.openupm.com",
+      "scopes": [
+        "com.ivanmurzak",
+        "extensions.unity"
       ]
     }
   ]
