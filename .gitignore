@@ -61,3 +61,6 @@ simulation_and_vr/unity_files/obj/
 simulation_and_vr/unity_files/Logs/
 simulation_and_vr/unity_files/UserSettings/
 simulation_and_vr/unity_files/Unity_Build/
+
+# Local OpenCode config (contains the user's own API key)
+simulation_and_vr/opencode.json
