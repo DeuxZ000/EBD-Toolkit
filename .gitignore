@@ -64,3 +64,19 @@ simulation_and_vr/unity_files/Unity_Build/
 
 # Local OpenCode config (contains the user's own API key)
 simulation_and_vr/opencode.json
+
+# WebGL build output (generated, ~130 MB)
+simulation_and_vr/unity_files/WebGL/
+
+# WebRTC samples moved out of Assets so WebGL can compile
+simulation_and_vr/unity_files/DisabledSamples/
+
+# Large manually copied asset packs (not tracked)
+simulation_and_vr/unity_files/Assets/manual_assets/
+
+# ParrelSync clones
+simulation_and_vr/unity_files_clone_*/
+
+# Local chat exports and notes
+our_chat.json
+simulation_and_vr/session-*.md

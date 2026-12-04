@@ -97,8 +97,22 @@ public class CockpitConditionManager : NetworkedBehaviour
 
     private void Update()
     {
-        if (nextConditionKey != KeyCode.None && Input.GetKeyDown(nextConditionKey))
+        if (nextConditionKey == KeyCode.None || !Input.GetKeyDown(nextConditionKey)) return;
+
+        if (IsHost)
+        {
             StartNextCondition();
+            return;
+        }
+
+        // A coordinator may run on a client that is not the Ubiq host, so forward
+        // the request and let the host apply it for everyone.
+        var rm = RoleManager.Instance;
+        if (rm != null && rm.RoleAssigned && rm.LocalRole == PlayerRole.Coordinator)
+        {
+            try { context.Send(JsonUtility.ToJson(new Msg { type = "next" })); }
+            catch (System.Exception e) { Debug.LogWarning($"[Condition] next request failed: {e.Message}"); }
+        }
     }
 
     /// <summary>Experimenter: start the next layout in the counterbalanced order.</summary>
@@ -146,6 +160,11 @@ public class CockpitConditionManager : NetworkedBehaviour
     public override void ProcessMessage(ReferenceCountedSceneGraphMessage message)
     {
         var m = JsonUtility.FromJson<Msg>(message.ToString());
+        if (m.type == "next")
+        {
+            if (IsHost) StartNextCondition();
+            return;
+        }
         if (m.type == "condition") ApplyCondition(m.index, m.pos, true);
     }
 

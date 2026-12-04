@@ -386,6 +386,10 @@ public class TreatmentOrderSystem : NetworkedBehaviour, ITrialResettable
         return btn;
     }
 
+    private void OnDisable()
+    {
+    }
+
     public void ResetTrial()
     {
         orderSent = false;

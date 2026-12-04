@@ -8,7 +8,7 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 /// <summary>
 /// Step 3 (Medical Evaluation, DOCTOR). Generated at runtime in front of the patient.
 /// The doctor takes a focused history, selects a working diagnosis and orders
-/// diagnostics; "Log in KISIM" completes the step Target.
+/// diagnostics; "Complete Evaluation" completes the step Target.
 /// </summary>
 public class DoctorEvaluationPanel : MonoBehaviour, ITrialResettable
 {
@@ -111,6 +111,7 @@ public class DoctorEvaluationPanel : MonoBehaviour, ITrialResettable
         var near = Vector3.Distance(patient.position, cam.transform.position) <= showDistance;
         var arrived = patientAgent == null || patientAgent.HasReachedDestination;
         var roleOk = RoleManager.Instance == null || !RoleManager.Instance.RoleAssigned || RoleManager.Instance.LocalRole == PlayerRole.Doctor;
+        var isCoordinator = RoleManager.Instance != null && RoleManager.Instance.RoleAssigned && RoleManager.Instance.LocalRole == PlayerRole.Coordinator;
         var nearby = isStep && near && arrived;
         var show = nearby && roleOk;
 
@@ -118,7 +119,7 @@ public class DoctorEvaluationPanel : MonoBehaviour, ITrialResettable
 
         if (show) FaceCamera();
 
-        if (nearby && !roleOk && Time.time >= nextPermissionHint)
+        if (nearby && !roleOk && !isCoordinator && Time.time >= nextPermissionHint)
         {
             nextPermissionHint = Time.time + 1.5f;
             ShowAnswer("No permission — this task is for the Doctor.");
@@ -196,7 +197,7 @@ public class DoctorEvaluationPanel : MonoBehaviour, ITrialResettable
 
         answerText = MakeText(layoutGo.transform, "", 24, TextAlignmentOptions.TopLeft, new Color(1f, 1f, 0.8f), 60);
 
-        logButton = MakeButton(layoutGo.transform, "Log in KISIM", OnLogKisim);
+        logButton = MakeButton(layoutGo.transform, "Complete Evaluation", OnLogKisim);
         logButton.interactable = false;
 
         panelRoot.SetActive(false);
@@ -332,11 +333,15 @@ public class DoctorEvaluationPanel : MonoBehaviour, ITrialResettable
     {
         if (stepTarget != null)
         {
-            Debug.Log("[DoctorEvaluationPanel] Logging Step 3 in KISIM (simulated).");
+            Debug.Log("[DoctorEvaluationPanel] Completing Step 3 (KISIM removed).");
             stepTarget.CompleteByRay();
         }
         if (panelRoot != null) panelRoot.SetActive(false);
         if (bubbleRoot != null) bubbleRoot.SetActive(false);
+    }
+
+    private void OnDisable()
+    {
     }
 
     public void ResetTrial()

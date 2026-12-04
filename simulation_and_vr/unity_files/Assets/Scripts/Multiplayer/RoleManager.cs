@@ -9,29 +9,50 @@ using UnityEngine;
 public enum PlayerRole
 {
     Nurse,
-    Doctor
+    Doctor,
+    Coordinator
 }
 
 /// <summary>
-/// Assigns each participant a role (Doctor / Nurse). The peer with the smallest
-/// uuid is the host; once the expected number of participants is present, the host
-/// randomly assigns roles (half doctors, half nurses) and broadcasts the mapping.
+/// Assigns each participant a role (Doctor / Nurse / Coordinator). The peer with the
+/// smallest uuid is the host; once the configured number of participants is present,
+/// the host randomly assigns roles and broadcasts the mapping.
 /// Place anywhere in the networked scene.
 /// </summary>
 public class RoleManager : NetworkedBehaviour
 {
     public static RoleManager Instance { get; private set; }
 
-    [Tooltip("How many participants must be present before roles are assigned (2 = one doctor + one nurse).")]
+    [Header("Role composition")]
+    [Tooltip("Number of doctors to assign.")]
+    public int doctorCount = 2;
+
+    [Tooltip("Number of nurses to assign.")]
+    public int nurseCount = 2;
+
+    [Tooltip("Number of coordinators (observer / experimenter) to assign.")]
+    public int coordinatorCount = 1;
+
+    [Tooltip("Fallback used only when the role composition above is all zero.")]
     public int expectedParticipants = 2;
 
     public PlayerRole LocalRole { get; private set; } = PlayerRole.Nurse;
     public string LocalLabel { get; private set; } = "";
     public bool RoleAssigned { get; private set; }
 
+    /// <summary>Total number of participants required by the role composition.</summary>
+    public int RequiredParticipants
+    {
+        get
+        {
+            var sum = doctorCount + nurseCount + coordinatorCount;
+            return sum > 0 ? sum : Mathf.Max(1, expectedParticipants);
+        }
+    }
+
     private readonly Dictionary<string, string> labelsByUuid = new Dictionary<string, string>();
 
-    /// <summary>Role label for a peer, e.g. "Doctor 1", "Nurse 2".</summary>
+    /// <summary>Role label for a peer, e.g. "Doctor 1", "Nurse 2", "Coordinator".</summary>
     public string GetLabel(string uuid)
     {
         return !string.IsNullOrEmpty(uuid) && labelsByUuid.TryGetValue(uuid, out var label) ? label : "";
@@ -43,6 +64,16 @@ public class RoleManager : NetworkedBehaviour
     {
         base.Awake();
         Instance = this;
+
+        // Scenes saved before the three-role composition existed only serialised
+        // expectedParticipants, so the new counts can still be zero. Fall back to
+        // the current experiment composition (2 doctors + 2 nurses + 1 coordinator).
+        if (doctorCount + nurseCount + coordinatorCount <= 0)
+        {
+            doctorCount = 2;
+            nurseCount = 2;
+            coordinatorCount = 1;
+        }
     }
 
     private void Start()
@@ -78,26 +109,50 @@ public class RoleManager : NetworkedBehaviour
             .OrderBy(u => u, StringComparer.Ordinal)
             .ToList();
 
-        if (uuids.Count < expectedParticipants) return;
+        var required = RequiredParticipants;
+        if (uuids.Count < required) return;
 
         // Only the host (smallest uuid) performs the assignment.
         var me = roomClient.Me.uuid;
         if (uuids[0] != me) return;
 
-        // Randomly pick which participants are doctors.
+        // Randomly pick which participants get which role.
         var shuffled = uuids.OrderBy(_ => UnityEngine.Random.value).ToList();
-        var doctorCount = Mathf.Max(1, shuffled.Count / 2);
 
         var parts = new List<string>();
-        var doctorIndex = 0;
-        var nurseIndex = 0;
+        var doctors = 0;
+        var nurses = 0;
+        var coordinators = 0;
+
         for (var i = 0; i < shuffled.Count; i++)
         {
-            var isDoctor = i < doctorCount;
-            var role = isDoctor ? PlayerRole.Doctor : PlayerRole.Nurse;
-            var label = isDoctor ? "Doctor " + (++doctorIndex) : "Nurse " + (++nurseIndex);
+            PlayerRole role;
+            string label;
+
+            if (i < doctorCount)
+            {
+                doctors++;
+                role = PlayerRole.Doctor;
+                label = "Doctor " + doctors;
+            }
+            else if (i < doctorCount + nurseCount)
+            {
+                nurses++;
+                role = PlayerRole.Nurse;
+                label = "Nurse " + nurses;
+            }
+            else
+            {
+                // Extra participants (including the configured coordinator slots)
+                // become observers so they can never complete clinical steps.
+                coordinators++;
+                role = PlayerRole.Coordinator;
+                label = coordinators > 1 ? "Coordinator " + coordinators : "Coordinator";
+            }
+
             parts.Add(shuffled[i] + "=" + role + "=" + label);
         }
+
         var data = string.Join(";", parts);
 
         if (isNetworkActive) context.Send(JsonUtility.ToJson(new Msg { type = "roles", data = data }));
@@ -124,7 +179,7 @@ public class RoleManager : NetworkedBehaviour
             labelsByUuid[kv[0]] = kv[2];
             if (kv[0] == me)
             {
-                LocalRole = kv[1] == "Doctor" ? PlayerRole.Doctor : PlayerRole.Nurse;
+                LocalRole = ParseRole(kv[1]);
                 LocalLabel = kv[2];
                 found = true;
             }
@@ -135,6 +190,13 @@ public class RoleManager : NetworkedBehaviour
             RoleAssigned = true;
             Debug.Log($"[RoleManager] Assigned: {LocalRole} ({LocalLabel})");
         }
+    }
+
+    private static PlayerRole ParseRole(string value)
+    {
+        if (string.Equals(value, "Doctor", StringComparison.OrdinalIgnoreCase)) return PlayerRole.Doctor;
+        if (string.Equals(value, "Coordinator", StringComparison.OrdinalIgnoreCase)) return PlayerRole.Coordinator;
+        return PlayerRole.Nurse;
     }
 
     [Serializable]

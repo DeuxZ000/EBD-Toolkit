@@ -142,12 +142,13 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
         var near = Vector3.Distance(patient.position, cam.transform.position) <= showDistance;
         var arrived = patientAgent == null || patientAgent.HasReachedDestination;
         var roleOk = RoleManager.Instance == null || !RoleManager.Instance.RoleAssigned || RoleManager.Instance.LocalRole == PlayerRole.Nurse;
+        var isCoordinator = RoleManager.Instance != null && RoleManager.Instance.RoleAssigned && RoleManager.Instance.LocalRole == PlayerRole.Coordinator;
         var nearby = isStep && near && arrived;
         var show = nearby && roleOk;
 
         if (panelRoot != null && panelRoot.activeSelf != show) panelRoot.SetActive(show);
 
-        if (nearby && !roleOk && Time.time >= nextPermissionHint)
+        if (nearby && !roleOk && !isCoordinator && Time.time >= nextPermissionHint)
         {
             nextPermissionHint = Time.time + 1.5f;
             ShowAnswer("No permission — this task is for the Nurse.");
@@ -280,7 +281,7 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
 
         answerText = MakeText(layoutGo.transform, "", 24, TextAlignmentOptions.TopLeft, new Color(1f, 1f, 0.8f), 70);
 
-        logButton = MakeButton(layoutGo.transform, "Log in KISIM (Steps 1&2)", OnLogKisim);
+        logButton = MakeButton(layoutGo.transform, "Complete Steps 1 & 2", OnLogKisim);
         logButton.interactable = false;
 
         panelRoot.SetActive(false);
@@ -405,9 +406,12 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
 
     private void OnLogKisim()
     {
-        AssessmentReadyToLog = true;
-        ShowAnswer("Go to the KISIM computer and log this in.");
-        Debug.Log("[PatientAssessmentPanel] Bedside assessment complete. Go to the KISIM computer to log.");
+        if (stepTarget != null)
+        {
+            Debug.Log("[PatientAssessmentPanel] Completing Steps 1 & 2 (KISIM removed).");
+            stepTarget.CompleteByRay();
+        }
+        ShowAnswer("Steps 1 & 2 completed.");
     }
 
     public void ResetTrial()

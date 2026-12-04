@@ -18,6 +18,7 @@ public class RoleHud : MonoBehaviour
 
     public string doctorText = "Doctor";
     public string nurseText = "Nurse";
+    public string coordinatorText = "Coordinator - guide the team";
 
     private void Update()
     {
@@ -25,8 +26,25 @@ public class RoleHud : MonoBehaviour
 
         var rm = RoleManager.Instance;
         if (rm != null && rm.RoleAssigned)
-            label.text = string.Format(format, rm.LocalRole == PlayerRole.Doctor ? doctorText : nurseText);
+        {
+            // Coordinators get an explicit instruction instead of just the role
+            // name; everyone else shows the numbered label ("Doctor 2").
+            var roleName = rm.LocalRole == PlayerRole.Coordinator
+                ? coordinatorText
+                : rm.LocalLabel;
+
+            if (string.IsNullOrEmpty(roleName))
+            {
+                roleName = rm.LocalRole == PlayerRole.Doctor ? doctorText
+                         : rm.LocalRole == PlayerRole.Nurse ? nurseText
+                         : coordinatorText;
+            }
+
+            label.text = string.Format(format, roleName);
+        }
         else
+        {
             label.text = waitingText;
+        }
     }
 }

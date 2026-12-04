@@ -27,13 +27,26 @@ public static class ExperimentLogger
     public static void Log(string eventType, string detail = "")
     {
         var ms = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var role = RoleManager.Instance != null && RoleManager.Instance.RoleAssigned
-            ? RoleManager.Instance.LocalRole.ToString()
-            : "None";
-        var line = $"{ms},{role},{eventType},{Escape(detail)}\n";
+        var role = "None";
+        if (RoleManager.Instance != null && RoleManager.Instance.RoleAssigned)
+        {
+            // Use the numbered label ("Doctor 1", "Nurse 2") so data from several
+            // participants sharing a role can still be told apart.
+            role = string.IsNullOrEmpty(RoleManager.Instance.LocalLabel)
+                ? RoleManager.Instance.LocalRole.ToString()
+                : RoleManager.Instance.LocalLabel;
+        }
+        var line = $"{ms},{Escape(SessionLabel())},{role},{eventType},{Escape(detail)}\n";
         try { File.AppendAllText(FilePath, line); }
         catch (Exception e) { Debug.LogWarning($"[ExperimentLogger] {e.Message}"); }
         Debug.Log($"[Event] {eventType} | {detail}");
+    }
+
+    private static string SessionLabel()
+    {
+        if (!string.IsNullOrEmpty(Database.SessionId)) return Database.SessionId;
+        if (!string.IsNullOrEmpty(Database.ExperimentId)) return Database.ExperimentId;
+        return "";
     }
 
     private static string Escape(string s)

@@ -60,6 +60,8 @@ public class Target : MonoBehaviour
 
     private void Update()
     {
+        if (IsCoordinator()) return;
+
         if (allowDirectCompletion && requireInteraction && playerInTrigger && Input.GetKeyDown(KeyCode.E))
         {
             Debug.Log($"[Target] E pressed on Target #{Number}");
@@ -74,6 +76,7 @@ public class Target : MonoBehaviour
     /// </summary>
     public void CompleteByInteraction()
     {
+        if (IsCoordinator()) return;
         if (!allowDirectCompletion) return;
         if (!requireInteraction || !playerInTrigger) return;
         Debug.Log($"[Target] Interaction complete (external input) on Target #{Number}");
@@ -87,6 +90,7 @@ public class Target : MonoBehaviour
     /// </summary>
     public void CompleteByRay()
     {
+        if (IsCoordinator()) return;
         if (!requireInteraction) return;
         if (Database.CurrentTrial.TargetId != Number) return;
         Debug.Log($"[Target] Button-selected Target #{Number}");
@@ -123,6 +127,8 @@ public class Target : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        if (IsCoordinator()) return;
+
         Debug.Log($"[Target] 检测到碰撞：物体 '{other.gameObject.name}' 进入了目标 #{Number} 的范围。");
 
         if (Database.CurrentTrial.TargetId != Number)
@@ -185,6 +191,12 @@ public class Target : MonoBehaviour
                     trialOverview.AutoStartNextTrial();
             }
         }
+    }
+
+    private static bool IsCoordinator()
+    {
+        var rm = RoleManager.Instance;
+        return rm != null && rm.RoleAssigned && rm.LocalRole == PlayerRole.Coordinator;
     }
 
     private void ShowInteractionPrompt(string hint)

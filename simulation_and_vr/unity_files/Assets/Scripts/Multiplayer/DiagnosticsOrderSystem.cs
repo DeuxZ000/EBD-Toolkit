@@ -375,6 +375,10 @@ public class DiagnosticsOrderSystem : NetworkedBehaviour, ITrialResettable
         return btn;
     }
 
+    private void OnDisable()
+    {
+    }
+
     public void ResetTrial()
     {
         selection.Clear();

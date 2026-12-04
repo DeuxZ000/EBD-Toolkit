@@ -87,9 +87,13 @@ public class OpenKISIM : MonoBehaviour
     {
         Debug.Log("[OpenKISIM] OpenSystem() called.");
 
+        var coordinator = IsCoordinator();
+
         // Nurse (Step 2): the bedside assessment must be finished first; coming to
         // the KISIM computer and opening it then logs/completes that step.
-        if (nurseKisimTarget != null &&
+        // The coordinator may browse KISIM but must never complete clinical steps.
+        if (!coordinator &&
+            nurseKisimTarget != null &&
             Database.CurrentTrial.TargetId == nurseKisimTarget.Number &&
             PatientAssessmentPanel.AssessmentReadyToLog)
         {
@@ -172,7 +176,15 @@ public class OpenKISIM : MonoBehaviour
     private void NotifyTasks()
     {
         Debug.Log("[OpenKISIM] Notifying tasks...");
-        
+
+        // The coordinator uses KISIM to look up tasks and direct the team; opening
+        // or closing it must not complete any step for the clinicians.
+        if (IsCoordinator())
+        {
+            Debug.Log("[OpenKISIM] Coordinator mode - skipping task completion.");
+            return;
+        }
+
         // Notify ClickComputerTest (using modern robust search)
         ClickComputerTest[] clickTests = Object.FindObjectsByType<ClickComputerTest>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
         foreach (var t in clickTests)
@@ -195,6 +207,12 @@ public class OpenKISIM : MonoBehaviour
             Debug.Log($"[OpenKISIM] Completing step Target #{stepTarget.Number}.");
             stepTarget.CompleteByRay();
         }
+    }
+
+    private static bool IsCoordinator()
+    {
+        var rm = RoleManager.Instance;
+        return rm != null && rm.RoleAssigned && rm.LocalRole == PlayerRole.Coordinator;
     }
 
     private void OnDisable()

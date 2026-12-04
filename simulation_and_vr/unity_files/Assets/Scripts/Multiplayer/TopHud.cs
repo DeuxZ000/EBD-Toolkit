@@ -37,8 +37,36 @@ public class TopHud : MonoBehaviour
         "Step 8: Nurse — escort the patient to the exit."
     };
 
+    [Header("Role-specific hints (information asymmetry)")]
+    [Tooltip("Shown to nurses. Only the nurse's own task or a waiting state.")]
+    public string[] nurseHints =
+    {
+        "Step 1: Bring the patient to the assigned bed.",
+        "Step 2: Measure vitals and ask the assessment questions.",
+        "Step 3: Waiting for the doctor to evaluate the patient.",
+        "Step 4: Perform the ordered diagnostics.",
+        "Step 5: Get the treatment order from the doctor, then administer it.",
+        "Step 6: Reassess the patient and report to the doctor.",
+        "Step 7: Waiting for the doctor's disposition.",
+        "Step 8: Escort the patient to the exit."
+    };
+
+    [Tooltip("Shown to doctors. Only the doctor's own task or a waiting state.")]
+    public string[] doctorHints =
+    {
+        "Step 1: Waiting for the nurse to place the patient.",
+        "Step 2: Waiting for the nurse to finish the assessment.",
+        "Step 3: Review the report, choose a diagnosis and order diagnostics.",
+        "Step 4: Waiting for the nurse to run the diagnostics.",
+        "Step 5: Give the treatment order to the nurse.",
+        "Step 6: Waiting for the nurse to reassess the patient.",
+        "Step 7: Decide the disposition.",
+        "Step 8: Waiting for the nurse to escort the patient."
+    };
+
     private Camera cam;
     private int lastStep = -1;
+    private int lastRoleStamp = -1;
     private string stickyHint = "";
     private GameObject barRoot;
     private GameObject hintRoot;
@@ -117,14 +145,41 @@ public class TopHud : MonoBehaviour
             SetStepHint(current);
         }
 
+        // The hint depends on the local role; refresh it when roles get assigned.
+        var roleStamp = RoleManager.Instance != null && RoleManager.Instance.RoleAssigned
+            ? (int)RoleManager.Instance.LocalRole + 1
+            : 0;
+        if (roleStamp != lastRoleStamp)
+        {
+            lastRoleStamp = roleStamp;
+            SetStepHint(current);
+        }
+
         UpdateStatus();
+    }
+
+    private string HintFor(int step)
+    {
+        var rm = RoleManager.Instance;
+        if (rm != null && rm.RoleAssigned)
+        {
+            if (rm.LocalRole == PlayerRole.Doctor && doctorHints != null && step <= doctorHints.Length)
+                return doctorHints[step - 1];
+
+            if (rm.LocalRole == PlayerRole.Nurse && nurseHints != null && step <= nurseHints.Length)
+                return nurseHints[step - 1];
+
+            // Coordinator (and anyone unassigned) gets the full combined hint.
+        }
+
+        return stepHints[step - 1];
     }
 
     private void SetStepHint(int step)
     {
         if (step >= 1 && step <= stepHints.Length)
         {
-            stickyHint = stepHints[step - 1];
+            stickyHint = HintFor(step);
             if (hintText != null && hintRoot != null)
             {
                 hintText.text = stickyHint;
@@ -155,9 +210,20 @@ public class TopHud : MonoBehaviour
     private void UpdateStatus()
     {
         var current = Database.CurrentTrial.TargetId;
-        var role = RoleManager.Instance != null
-            ? (RoleManager.Instance.RoleAssigned ? RoleManager.Instance.LocalRole.ToString() : "Solo")
-            : "Player";
+        var role = "Player";
+        if (RoleManager.Instance != null)
+        {
+            if (RoleManager.Instance.RoleAssigned)
+            {
+                role = string.IsNullOrEmpty(RoleManager.Instance.LocalLabel)
+                    ? RoleManager.Instance.LocalRole.ToString()
+                    : RoleManager.Instance.LocalLabel;
+            }
+            else
+            {
+                role = "Solo";
+            }
+        }
 
         var idx = Mathf.Clamp(current, 0, stepCount);
         var label = (idx >= 1 && idx <= stepLabels.Length) ? "  ·  " + stepLabels[idx - 1] : "";

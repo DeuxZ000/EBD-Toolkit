@@ -80,13 +80,14 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
 
         var isStep = target != null;
         var role = RoleManager.Instance;
+        var isCoordinator = role != null && role.RoleAssigned && role.LocalRole == PlayerRole.Coordinator;
         var isDoctorStep = id == 5 || id == 7;
         var roleOk = role == null || !role.RoleAssigned ||
                      (isDoctorStep ? role.LocalRole == PlayerRole.Doctor : role.LocalRole == PlayerRole.Nurse);
         var near = Vector3.Distance(patient.position, cam.transform.position) <= showDistance;
         var arrived = patientAgent == null || patientAgent.HasReachedDestination;
         var nearby = isStep && near && arrived;
-        var show = nearby && roleOk;
+        var show = nearby && roleOk && !isCoordinator;
 
         if (timerRunning)
         {
@@ -107,7 +108,7 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
             UpdateContent();
         }
 
-        if (nearby && !roleOk && Time.time >= nextPermissionHint)
+        if (nearby && !roleOk && !isCoordinator && Time.time >= nextPermissionHint)
         {
             nextPermissionHint = Time.time + 1.5f;
             ShowBubble(isDoctorStep
@@ -191,7 +192,7 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
                 else if (timerDone)
                 {
                     primaryButton.interactable = true;
-                    SetPrimaryLabel("Log in KISIM");
+                    SetPrimaryLabel("Complete Treatment");
                     status = "Treatment complete.";
                 }
                 else
@@ -470,6 +471,10 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
         tr.anchorMax = Vector2.one;
         tr.offsetMin = tr.offsetMax = Vector2.zero;
         return btn;
+    }
+
+    private void OnDisable()
+    {
     }
 
     public void ResetTrial()
