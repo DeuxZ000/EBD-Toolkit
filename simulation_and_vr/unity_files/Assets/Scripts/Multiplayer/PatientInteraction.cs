@@ -238,6 +238,7 @@ public class PatientInteraction : MonoBehaviour, ITrialResettable
         bgRt.offsetMin = bgRt.offsetMax = Vector2.zero;
         var img = bg.GetComponent<Image>();
         img.color = new Color(0.12f, 0.38f, 0.58f, 0.96f);
+        RoundedRectImage.Apply(img, RoundedRectImage.ButtonRadius);
         button = bg.GetComponent<Button>();
         button.onClick.AddListener(OnClick);
 

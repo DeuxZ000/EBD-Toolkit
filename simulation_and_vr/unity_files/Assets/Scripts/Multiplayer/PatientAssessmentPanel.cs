@@ -259,6 +259,7 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
         r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
         var img = go.GetComponent<Image>();
         img.color = color;
+        RoundedRectImage.Apply(img, RoundedRectImage.ContainerRadius);
         return img;
     }
 
@@ -283,6 +284,7 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
         go.transform.SetParent(parent, false);
         var img = go.GetComponent<Image>();
         img.color = new Color(0.15f, 0.35f, 0.55f, 1f);
+        RoundedRectImage.Apply(img, RoundedRectImage.ButtonRadius);
         var btn = go.GetComponent<Button>();
         btn.onClick.AddListener(onClick);
         var le = go.AddComponent<LayoutElement>();

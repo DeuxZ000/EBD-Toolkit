@@ -329,6 +329,7 @@ public class DiagnosticsOrderSystem : NetworkedBehaviour, ITrialResettable
         var img = go.GetComponent<Image>();
         img.color = color;
         img.raycastTarget = false;
+        RoundedRectImage.Apply(img, RoundedRectImage.ContainerRadius);
         return img;
     }
 
@@ -353,7 +354,9 @@ public class DiagnosticsOrderSystem : NetworkedBehaviour, ITrialResettable
     {
         var go = new GameObject("Btn_" + label, typeof(RectTransform), typeof(Image), typeof(Button));
         go.transform.SetParent(parent, false);
-        go.GetComponent<Image>().color = NormalColor;
+        var img = go.GetComponent<Image>();
+        img.color = NormalColor;
+        RoundedRectImage.Apply(img, RoundedRectImage.ButtonRadius);
         var btn = go.GetComponent<Button>();
         btn.onClick.AddListener(onClick);
         go.AddComponent<LayoutElement>().minHeight = 44f;

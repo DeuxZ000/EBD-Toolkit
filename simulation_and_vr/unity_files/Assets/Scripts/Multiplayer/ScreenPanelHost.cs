@@ -20,9 +20,13 @@ public static class ScreenPanelHost
         bool onPatientRight,
         float forwardOffset = 0f)
     {
-        // Keep the panel clear of the patient's body. Even if an older scene
-        // serialized 0.7m, every runtime panel gets at least 0.95m of side offset.
-        sideDistance = Mathf.Max(0.95f, sideDistance);
+        // The panel pivot is its center. Keep its inner edge close to the
+        // patient, with roughly 0.20-0.30m of clearance from the patient
+        // centerline, instead of the old 0.95m minimum.
+        const float minEdgeClearance = 0.20f;
+        const float maxEdgeClearance = 0.30f;
+        float halfWidth = width * 0.0005f;
+        sideDistance = Mathf.Clamp(sideDistance, halfWidth + minEdgeClearance, halfWidth + maxEdgeClearance);
 
         var go = new GameObject(name, typeof(RectTransform));
         go.layer = 5; // UI
