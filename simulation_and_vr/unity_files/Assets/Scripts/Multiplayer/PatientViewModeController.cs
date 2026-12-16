@@ -1,16 +1,12 @@
-using System.Collections.Generic;
 using Assets.Scripts;
-using TMPro;
 using Ubiq.Avatars;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 /// <summary>
-/// First-person experiment interaction.
-/// The pointer is the reticle fixed at screen centre; the mouse only rotates
-/// the view and the left button clicks what is under the reticle. A patient
-/// button opens that patient's own world-space panel.
+/// First-person experiment interaction with a normal mouse pointer.
+/// Left-click uses the UI buttons directly; hold the right mouse button to
+/// rotate the view. A patient button opens that patient's own world-space panel.
 /// </summary>
 public class PatientViewModeController : MonoBehaviour
 {
@@ -24,11 +20,8 @@ public class PatientViewModeController : MonoBehaviour
     private PlayerMovement player;
     private MouseTracker mouseTracker;
     private Camera cam;
-    private GameObject hud;
-    private GameObject reticle;
     private StandaloneInputModule[] inputModules;
     private bool sessionActive;
-    private bool reticleVisible;
     private float pitch;
     private float nextCursorCheck;
 
@@ -54,22 +47,20 @@ public class PatientViewModeController : MonoBehaviour
     {
         Instance = this;
         ResolvePlayer();
-        BuildHud();
         DisableCompetingCursor();
         DisableReticleClicker();
+        SetInputModules(true);
         if (!sessionActive)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
-        if (reticle != null) reticle.SetActive(false);
         SetOverviewDot(false);
     }
 
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
-        if (hud != null) Destroy(hud);
         SetInputModules(true);
     }
 
@@ -81,6 +72,7 @@ public class PatientViewModeController : MonoBehaviour
         {
             nextCursorCheck = Time.unscaledTime + 1f;
             DisableCompetingCursor();
+            DisableReticleClicker();
         }
 
         var overview = TrialOverview.Instance;
@@ -104,18 +96,22 @@ public class PatientViewModeController : MonoBehaviour
 
         if (player != null && !player.enabled) player.enabled = true;
         if (mouseTracker != null && mouseTracker.enabled) mouseTracker.enabled = false;
-        if (reticle != null && reticle.activeSelf != reticleVisible) reticle.SetActive(reticleVisible);
-
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
         SetOverviewDot(false);
+        SetInputModules(true);
 
-        // The pointer is fixed at the reticle (screen centre), so the standard
-        // input module would keep its own pointer at the last free-mouse
-        // position. Disable it and invoke centre-screen UI directly instead.
-        SetInputModules(false);
-
-        LookAround(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
+        // While the cursor is free, left-click reaches UI buttons through the
+        // normal EventSystem. Holding right mouse locks it only for view look.
+        if (Input.GetMouseButton(1))
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            LookAround(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
+        }
+        else
+        {
+            Cursor.lockState = CursorLockMode.Confined;
+            Cursor.visible = true;
+        }
 
         if (openPatient != null)
         {
@@ -133,20 +129,6 @@ public class PatientViewModeController : MonoBehaviour
                 ClosePanel();
             }
         }
-
-        // The pointer is fixed at the reticle (screen centre). Do the UI
-        // raycast ourselves so a locked mouse position or a disabled input
-        // module can never redirect or swallow the click.
-        if (Input.GetMouseButtonDown(0))
-        {
-            var consumed = ClickCenterUi();
-            if (!consumed && openPatient == null)
-            {
-                Debug.Log($"[PatientViewMode] MouseDown cursor={Cursor.lockState} " +
-                          $"pointer={Input.mousePosition} cam={(cam != null)}");
-                ClickPatientInteractionAtCenter();
-            }
-        }
     }
 
     // ---------------------------------------------------------------------
@@ -156,24 +138,25 @@ public class PatientViewModeController : MonoBehaviour
     private void OnSessionStarted()
     {
         ClosePanel();
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-        reticleVisible = true;
-        if (reticle != null) reticle.SetActive(true);
+        ResolvePlayer();
+        if (cam != null)
+        {
+            var eulerX = cam.transform.localEulerAngles.x;
+            pitch = eulerX > 180f ? eulerX - 360f : eulerX;
+        }
+        Cursor.lockState = CursorLockMode.Confined;
+        Cursor.visible = true;
         if (player != null) player.enabled = true;
         if (mouseTracker != null) mouseTracker.enabled = false;
         SetOverviewDot(false);
-        SetInputModules(false);
+        SetInputModules(true);
         DisableCompetingCursor();
         DisableReticleClicker();
-        ResolvePlayer();
     }
 
     private void OnSessionEnded()
     {
         ClosePanel();
-        reticleVisible = false;
-        if (reticle != null) reticle.SetActive(false);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         if (player != null) player.enabled = false;
@@ -300,147 +283,6 @@ public class PatientViewModeController : MonoBehaviour
     }
 
     // ---------------------------------------------------------------------
-    // Centre-reticle UI interaction
-    // ---------------------------------------------------------------------
-
-    private void ClickPatientInteractionAtCenter()
-    {
-        if (cam == null) return;
-        var center = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
-        foreach (var interaction in FindObjectsOfType<PatientInteraction>(true))
-        {
-            if (interaction == null) continue;
-            if (!interaction.IsButtonPointedAt(center, cam)) continue;
-            Debug.Log($"[PatientViewMode] Direct centre click on {interaction.name}");
-            interaction.OnClick();
-            return;
-        }
-
-        if (Physics.Raycast(cam.transform.position, cam.transform.forward, out var hit, 8f,
-                ~0, QueryTriggerInteraction.Collide))
-        {
-            var interaction = hit.collider.GetComponentInParent<PatientInteraction>();
-            if (interaction == null)
-            {
-                var patient = hit.collider.GetComponentInParent<PatientAgent>();
-                if (patient != null) interaction = patient.GetComponent<PatientInteraction>();
-            }
-            if (interaction != null && interaction.IsCurrentlyShown)
-            {
-                Debug.Log($"[PatientViewMode] Centre body click on {hit.collider.name} -> {interaction.name}");
-                interaction.OnClick();
-                return;
-            }
-        }
-
-        PatientInteraction nearest = null;
-        var nearestDistance = Mathf.Max(220f, Screen.height * 0.35f);
-        foreach (var candidate in FindObjectsOfType<PatientInteraction>(true))
-        {
-            if (candidate == null || !candidate.IsCurrentlyShown) continue;
-            var distance = candidate.ScreenDistanceTo(center, cam);
-            if (distance >= nearestDistance) continue;
-            nearestDistance = distance;
-            nearest = candidate;
-        }
-        if (nearest != null)
-        {
-            Debug.Log($"[PatientViewMode] Aim-assist click on {nearest.name} ({nearestDistance:F0}px from centre)");
-            nearest.OnClick();
-            return;
-        }
-
-        // Very close to the patient the world button can project off-screen.
-        // Allow the click when exactly one visible interaction is within reach.
-        PatientInteraction closeNearest = null;
-        var closeDistance = float.MaxValue;
-        var closeCount = 0;
-        foreach (var candidate in FindObjectsOfType<PatientInteraction>(true))
-        {
-            if (candidate == null || !candidate.IsCurrentlyShown) continue;
-            var distance = Vector3.Distance(cam.transform.position, candidate.transform.position);
-            if (distance > 1.5f) continue;
-            closeCount++;
-            if (distance < closeDistance)
-            {
-                closeDistance = distance;
-                closeNearest = candidate;
-            }
-        }
-        if (closeNearest != null && closeCount == 1)
-        {
-            Debug.Log($"[PatientViewMode] Close-range fallback click on {closeNearest.name} ({closeDistance:F2}m)");
-            closeNearest.OnClick();
-            return;
-        }
-
-        foreach (var interaction in FindObjectsOfType<PatientInteraction>(true))
-        {
-            if (interaction == null) continue;
-            Debug.Log($"[PatientViewMode] Click miss {interaction.DebugState(cam, center)}");
-        }
-    }
-
-    private void LogCenterRaycast()
-    {
-        if (EventSystem.current == null) return;
-        var center = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
-        var eventData = new PointerEventData(EventSystem.current) { position = center };
-        var results = new List<RaycastResult>();
-        EventSystem.current.RaycastAll(eventData, results);
-        Debug.Log($"[PatientViewMode] CenterRay hits={results.Count}");
-        foreach (var hit in results)
-            Debug.Log($"[PatientViewMode] CenterRay hit {hit.gameObject.name}");
-    }
-
-    private bool ClickCenterUi()
-    {
-        var center = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
-
-        if (EventSystem.current != null)
-        {
-            var eventData = new PointerEventData(EventSystem.current) { position = center };
-            var results = new List<RaycastResult>();
-            EventSystem.current.RaycastAll(eventData, results);
-
-            foreach (var hit in results)
-            {
-                if (hit.gameObject == null) continue;
-                var button = hit.gameObject.GetComponentInParent<Button>();
-                if (button == null || !button.IsInteractable() || !button.gameObject.activeInHierarchy) continue;
-                button.onClick.Invoke();
-                return true;
-            }
-        }
-
-        // Last-resort fallback: the world-space canvases can briefly miss a
-        // raycast while their camera or layout is being rebuilt. The rect test
-        // keeps the reticle usable without relying on a moving mouse cursor.
-        foreach (var button in FindObjectsOfType<Button>(true))
-        {
-            if (button == null || !button.IsInteractable() || !button.gameObject.activeInHierarchy) continue;
-            if (button.GetComponentInParent<PatientInteraction>() != null) continue;
-            if (!(button.transform is RectTransform rect)) continue;
-
-            var canvas = button.GetComponentInParent<Canvas>();
-            var eventCamera = cam;
-            if (canvas != null)
-            {
-                if (canvas.renderMode == RenderMode.ScreenSpaceOverlay)
-                    eventCamera = null;
-                else if (canvas.worldCamera != null)
-                    eventCamera = canvas.worldCamera;
-            }
-
-            if (!RectTransformUtility.RectangleContainsScreenPoint(rect, center, eventCamera)) continue;
-            button.onClick.Invoke();
-            return true;
-        }
-
-        return false;
-    }
-
-    // ---------------------------------------------------------------------
     // Role rules
     // ---------------------------------------------------------------------
 
@@ -483,34 +325,6 @@ public class PatientViewModeController : MonoBehaviour
     // ---------------------------------------------------------------------
     // UI / plumbing
     // ---------------------------------------------------------------------
-
-    private void BuildHud()
-    {
-        var root = new GameObject("PatientViewHud", typeof(RectTransform), typeof(Canvas));
-        root.layer = 5;
-        var canvas = root.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 1000;
-
-        reticle = new GameObject("Reticle", typeof(RectTransform));
-        reticle.layer = 5;
-        reticle.transform.SetParent(root.transform, false);
-        var rrt = reticle.GetComponent<RectTransform>();
-        rrt.anchorMin = rrt.anchorMax = new Vector2(0.5f, 0.5f);
-        rrt.pivot = new Vector2(0.5f, 0.5f);
-        rrt.sizeDelta = new Vector2(48f, 48f);
-
-        var reticleText = reticle.AddComponent<TextMeshProUGUI>();
-        reticleText.font = TMP_Settings.defaultFontAsset;
-        reticleText.fontSize = 30f;
-        reticleText.alignment = TextAlignmentOptions.Center;
-        reticleText.color = new Color(1f, 0.95f, 0.7f, 1f);
-        reticleText.text = "+";
-        reticleText.raycastTarget = false;
-
-        hud = root;
-        reticle.SetActive(false);
-    }
 
     private void DisableCompetingCursor()
     {
