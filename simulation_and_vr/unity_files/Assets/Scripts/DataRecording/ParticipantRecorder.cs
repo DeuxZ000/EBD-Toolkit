@@ -28,7 +28,7 @@ namespace Assets.Scripts
 
         private void Update()
         {
-            if (!isRecording)
+            if (!Database.DataCollectionEnabled || !isRecording)
             {
                 return;
             }

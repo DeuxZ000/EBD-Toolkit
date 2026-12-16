@@ -26,6 +26,8 @@ public static class ExperimentLogger
 
     public static void Log(string eventType, string detail = "")
     {
+        if (!Database.DataCollectionEnabled) return;
+
         var ms = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var role = "None";
         if (RoleManager.Instance != null && RoleManager.Instance.RoleAssigned)

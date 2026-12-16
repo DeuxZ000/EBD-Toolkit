@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
@@ -30,6 +30,13 @@ public static class Database
         get => _dataCollectionServerURL ?? "http://localhost:8080"; 
         set => _dataCollectionServerURL = value; 
     }
+
+    /// <summary>
+    /// Master switch for position tracking and network uploads. TrialOverview
+    /// sets it from its "Collect Data" checkbox; false pauses data collection
+    /// while the experiment flow keeps running.
+    /// </summary>
+    public static bool DataCollectionEnabled { get; set; } = false;
 
     public static int ParticipantAge { get; set; }
 
@@ -107,19 +114,22 @@ public static class Database
         CurrentTrial.TargetMaterialName = targetMaterialName;
         CurrentTrial.StartTime = Time.time;
 
-        if (uploadHandler == null)
+        if (DataCollectionEnabled)
         {
-            uploadHandler = new DataUploadHandler(DataCollectionServerURL);
-            uploadHandler.WriteUserData(ParticipantId ?? "NonePID", SessionId ?? "NoneSID",ExperimentId ?? "NoneEID", ParticipantAge, ParticipantGender, ParticipantGroup, DateTime.Now);
-        }
+            if (uploadHandler == null)
+            {
+                uploadHandler = new DataUploadHandler(DataCollectionServerURL);
+                uploadHandler.WriteUserData(ParticipantId ?? "NonePID", SessionId ?? "NoneSID",ExperimentId ?? "NoneEID", ParticipantAge, ParticipantGender, ParticipantGroup, DateTime.Now);
+            }
 
-        if (!sentUserData)
-        {
-            SendParticipantInfo();
-        }
+            if (!sentUserData)
+            {
+                SendParticipantInfo();
+            }
 
-        WriteHeader();
-        uploadHandler.WriteTrialHeader(CurrentTrial);
+            WriteHeader();
+            uploadHandler.WriteTrialHeader(CurrentTrial);
+        }
 
         OnNextTrialStarted(targetId);
     }
@@ -132,12 +142,15 @@ public static class Database
             TrialResults.Add(CurrentTrial);
             CurrentTrial = new TrialData();
 
-            uploadHandler.WriteTrialTail(Time.time, TotalTrialTime, TotalTimeSinceStart);
+            if (DataCollectionEnabled && uploadHandler != null)
+                uploadHandler.WriteTrialTail(Time.time, TotalTrialTime, TotalTimeSinceStart);
         }
     }
 
     public static void SendParticipantInfo()
     {
+        if (!DataCollectionEnabled) return;
+
         if (uploadHandler == null)
         {
             uploadHandler = new DataUploadHandler(DataCollectionServerURL);
@@ -149,6 +162,8 @@ public static class Database
 
     public static void SendMetaData(string category, string metaData)
     {
+        if (!DataCollectionEnabled) return;
+
         if (uploadHandler == null)
         {
             uploadHandler = new DataUploadHandler(DataCollectionServerURL);
@@ -159,6 +174,8 @@ public static class Database
 
     private static void CurrentTrialOnTrackingDataAdded(TrackingEntry entry)
     {
+        if (!DataCollectionEnabled || uploadHandler == null) return;
+
         WriteTrackingEntry(entry);
 
         uploadHandler.WriteTrialData(entry);

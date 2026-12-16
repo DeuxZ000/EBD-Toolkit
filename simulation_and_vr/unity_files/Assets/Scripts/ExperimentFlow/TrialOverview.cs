@@ -39,6 +39,10 @@ namespace Assets.Scripts
 
         public string NextSceneName;
 
+        [Header("Data Collection")]
+        [Tooltip("Unchecked pauses position tracking and all data uploads while testing. Tick to record again.")]
+        public bool collectData = false;
+
         [Header("Auto-advance")]
         public bool showPanelBetweenTasks = false;
 
@@ -73,6 +77,8 @@ namespace Assets.Scripts
 
         protected new void OnEnable()
         {
+            Database.DataCollectionEnabled = collectData;
+
             if (HintText != null) HintText.gameObject.SetActive(false);
             if (HintImage != null) HintImage.gameObject.SetActive(false);
 
@@ -125,6 +131,8 @@ namespace Assets.Scripts
         public void OnNetworkTrialStart(int targetId, string materialName)
         {
             if (sessionStarted) return;
+
+            Database.DataCollectionEnabled = collectData;
 
             if (HintText != null)
             {
