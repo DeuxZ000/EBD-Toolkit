@@ -1,7 +1,6 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.XR.Interaction.Toolkit.UI;
 
 /// <summary>
 /// Isaac-style top HUD:
@@ -138,7 +137,7 @@ public class TopHud : MonoBehaviour
             }
         }
 
-        var current = Database.CurrentTrial.TargetId;
+        var current = NearestStep();
         if (current != lastStep)
         {
             lastStep = current;
@@ -207,9 +206,24 @@ public class TopHud : MonoBehaviour
         hintHideTime = seconds > 0f ? Time.time + seconds : -1f;
     }
 
+    private int NearestStep()
+    {
+        var cam = Camera.main;
+        PatientAgent best = null;
+        var bestD = float.MaxValue;
+        foreach (var pa in FindObjectsOfType<PatientAgent>())
+        {
+            if (!pa.gameObject.activeInHierarchy) continue;
+            var d = cam != null ? Vector3.Distance(pa.transform.position, cam.transform.position) : 0f;
+            if (d < bestD) { bestD = d; best = pa; }
+        }
+        return best != null ? best.step : Database.CurrentTrial.TargetId;
+    }
+
     private void UpdateStatus()
     {
-        var current = Database.CurrentTrial.TargetId;
+        var current = NearestStep();
+
         var role = "Player";
         if (RoleManager.Instance != null)
         {
@@ -225,10 +239,19 @@ public class TopHud : MonoBehaviour
             }
         }
 
-        var idx = Mathf.Clamp(current, 0, stepCount);
-        var label = (idx >= 1 && idx <= stepLabels.Length) ? "  ·  " + stepLabels[idx - 1] : "";
-        roleStepText.text = role + "  ·  Step " + idx + "/" + stepCount + label;
+        // Show every patient's own step (they progress independently).
+        var sb = new System.Text.StringBuilder();
+        sb.Append(role).Append("   ");
+        foreach (var pa in FindObjectsOfType<PatientAgent>())
+        {
+            if (!pa.gameObject.activeInHierarchy) continue;
+            var s = Mathf.Clamp(pa.step, 0, stepCount);
+            var bed = string.IsNullOrEmpty(pa.patientBed) ? pa.name : pa.patientBed;
+            sb.Append(bed).Append(" ").Append(s).Append("/").Append(stepCount).Append("   ");
+        }
+        roleStepText.text = sb.ToString();
 
+        // Dots follow the nearest patient.
         for (var i = 0; i < dots.Length; i++)
         {
             if (dots[i] == null) continue;
@@ -250,7 +273,7 @@ public class TopHud : MonoBehaviour
         canvas.renderMode = RenderMode.WorldSpace;
         canvas.worldCamera = Camera.main;
         canvas.sortingOrder = 700;
-        barRoot.AddComponent<TrackedDeviceGraphicRaycaster>();
+        ScreenPanelHost.AddRaycasters(barRoot);
         var rt = barRoot.GetComponent<RectTransform>();
         rt.sizeDelta = new Vector2(1100f, 86f);
         barRoot.transform.localScale = Vector3.one * 0.001f;
@@ -278,6 +301,9 @@ public class TopHud : MonoBehaviour
         roleStepText.font = TMP_Settings.defaultFontAsset;
         roleStepText.text = "Waiting  ·  Step 0/8";
         roleStepText.fontSize = 30f;
+        roleStepText.enableAutoSizing = true;
+        roleStepText.fontSizeMin = 14f;
+        roleStepText.fontSizeMax = 30f;
         roleStepText.alignment = TextAlignmentOptions.Left;
         roleStepText.color = Color.white;
 

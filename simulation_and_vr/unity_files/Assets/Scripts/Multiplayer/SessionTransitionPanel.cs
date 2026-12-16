@@ -2,7 +2,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
-using UnityEngine.XR.Interaction.Toolkit.UI;
 
 /// <summary>
 /// Head-locked transition page shown between sessions:
@@ -85,7 +84,7 @@ public class SessionTransitionPanel : MonoBehaviour
         canvas.renderMode = RenderMode.WorldSpace;
         canvas.worldCamera = cam;
         canvas.sortingOrder = 900;
-        root.AddComponent<TrackedDeviceGraphicRaycaster>();
+        ScreenPanelHost.AddRaycasters(root);
         var rt = root.GetComponent<RectTransform>();
         rt.sizeDelta = new Vector2(900f, 520f);
         root.transform.localScale = Vector3.one * 0.001f;

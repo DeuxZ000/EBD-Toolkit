@@ -10,6 +10,9 @@ public class PatientAgent : MonoBehaviour, ITrialResettable
     public string patientCondition = "Chest Pain";
     public string patientBed = "Bed 05";
 
+    [Tooltip("Per-patient current step (1..8). Each patient advances independently.")]
+    [HideInInspector] public int step = 1;
+
     [Header("UI")]
     public GameObject infoPanel;
     public TextMeshProUGUI infoNameText;
@@ -52,11 +55,15 @@ public class PatientAgent : MonoBehaviour, ITrialResettable
     private bool playerNear;
     private Vector3 startPosition;
     private Quaternion startRotation;
+    private Transform bedDestination;
+    private bool initialized;
 
     private void Awake()
     {
         startPosition = transform.position;
         startRotation = transform.rotation;
+        bedDestination = destination;
+        initialized = true;
     }
 
     void Start()
@@ -86,14 +93,18 @@ public class PatientAgent : MonoBehaviour, ITrialResettable
 
         if (HasReachedDestination) return;
 
-        if (HasStartedMoving && agent != null && agent.enabled && !agent.pathPending)
+        if (HasStartedMoving && agent != null && agent.enabled && !agent.pathPending && agent.hasPath)
         {
             if (agent.remainingDistance <= agent.stoppingDistance + 0.5f)
             {
                 HasReachedDestination = true;
+                HasStartedMoving = false;
                 agent.enabled = false;
                 FaceViewer();
                 Debug.Log($"[PatientAgent] {patientName} reached {destination?.name}");
+
+                // Step 1 (Pick up / walk to bed) is a real flow step now.
+                if (step == 1) CompleteStep(1);
 
                 var callback = onArriveCallback;
                 onArriveCallback = null;
@@ -120,8 +131,14 @@ public class PatientAgent : MonoBehaviour, ITrialResettable
         onArriveCallback = onArrive;
 
         agent.enabled = true;
-        if (agent.isOnNavMesh) agent.SetDestination(target.position);
-        else if (!agent.Warp(transform.position)) Debug.LogWarning("[PatientAgent] MoveTo: not on NavMesh.");
+        if (!agent.isOnNavMesh && !agent.Warp(transform.position))
+        {
+            HasStartedMoving = false;
+            onArriveCallback = null;
+            Debug.LogWarning("[PatientAgent] MoveTo: not on NavMesh.");
+            return;
+        }
+        agent.SetDestination(target.position);
     }
 
     /// <summary>
@@ -129,6 +146,8 @@ public class PatientAgent : MonoBehaviour, ITrialResettable
     /// </summary>
     public void DischargeToExit()
     {
+        if (step != 8 || HasStartedMoving) return;
+
         var role = RoleManager.Instance;
         if (role != null && role.RoleAssigned && role.LocalRole != PlayerRole.Nurse)
         {
@@ -150,18 +169,18 @@ public class PatientAgent : MonoBehaviour, ITrialResettable
     /// </summary>
     public void DischargeToExitLocal()
     {
-        if (exitSpot == null)
+        if (step != 8 || HasStartedMoving) return;
+
+        var exit = exitSpot != null ? exitSpot : (dischargeTarget != null ? dischargeTarget.transform : null);
+        if (exit == null)
         {
             Debug.LogWarning("[PatientAgent] DischargeToExit: exitSpot not set; completing immediately.");
-            if (dischargeTarget != null) dischargeTarget.ForceComplete();
+            CompleteStep(8);
             return;
         }
 
         Debug.Log("[PatientAgent] Discharging: escorting patient to exit.");
-        MoveTo(exitSpot, () =>
-        {
-            if (dischargeTarget != null) dischargeTarget.ForceComplete();
-        });
+        MoveTo(exit, () => CompleteStep(8));
     }
 
     private void UpdateAnimation()
@@ -185,6 +204,8 @@ public class PatientAgent : MonoBehaviour, ITrialResettable
 
     public void Interact()
     {
+        if (step != 1 || HasStartedMoving) return;
+
         if (network != null)
         {
             network.RequestInteract();
@@ -199,22 +220,48 @@ public class PatientAgent : MonoBehaviour, ITrialResettable
     /// </summary>
     public void InteractLocal()
     {
-        Debug.Log($"[PatientAgent] Interact() called. HasStartedMoving={HasStartedMoving} agent={agent?.name ?? "NULL"} dest={destination?.name ?? "NULL"}");
-        if (!HasStartedMoving)
+        if (step != 1 || HasStartedMoving) return;
+
+        var bed = bedDestination != null ? bedDestination : destination;
+        Debug.Log($"[PatientAgent] Interact() called. HasStartedMoving={HasStartedMoving} agent={agent?.name ?? "NULL"} dest={bed?.name ?? "NULL"}");
+        if (agent != null && bed != null)
         {
-            if (agent != null && destination != null)
-            {
-                agent.enabled = true;
-                if (agent.isOnNavMesh) agent.SetDestination(destination.position);
-                else if (!agent.Warp(transform.position)) Debug.LogWarning("[PatientAgent] InteractLocal: not on NavMesh.");
-                Debug.Log($"[PatientAgent] {patientName} moving to {destination.name} at {destination.position}");
-            }
-            else
-            {
-                Debug.LogWarning($"[PatientAgent] Cannot move: agent={agent != null} destination={destination != null}");
-            }
-            HasStartedMoving = true;
+            MoveTo(bed);
+            Debug.Log($"[PatientAgent] {patientName} moving to {bed.name} at {bed.position}");
         }
+        else
+        {
+            // Leave the pickup action retryable instead of hiding the button while
+            // the patient is still standing at the entrance.
+            HasStartedMoving = false;
+            Debug.LogWarning($"[PatientAgent] Cannot move: agent={agent != null} destination={destination != null}");
+        }
+    }
+
+    /// <summary>
+    /// Advances this patient's own step. Only panel/step code should call this.
+    /// The network path broadcasts the new step so every client keeps the same progress.
+    /// </summary>
+    public void CompleteStep(int expectedStep)
+    {
+        if (step != expectedStep) return;
+
+        var nextStep = expectedStep + 1;
+        if (network != null)
+        {
+            network.RequestCompleteStep(nextStep);
+            return;
+        }
+
+        ApplyStep(nextStep);
+    }
+
+    /// <summary>Applies a step received locally or from the network. Never moves backwards.</summary>
+    public void ApplyStep(int newStep)
+    {
+        if (newStep <= step) return;
+        step = newStep;
+        Debug.Log($"[PatientAgent] {patientName} step -> {step}");
     }
 
     public void ShowInfo()
@@ -240,7 +287,21 @@ public class PatientAgent : MonoBehaviour, ITrialResettable
     {
         HasReachedDestination = false;
         HasStartedMoving = false;
+        onArriveCallback = null;
+        step = 1;
         if (agent != null) agent.enabled = false;
+
+        // A patient that has not been spawned yet has not run Awake(), so its
+        // captured start position does not exist yet. Do not move it to the
+        // default Vector3.zero while resetting the scene.
+        if (!initialized)
+        {
+            if (infoPanel != null) infoPanel.SetActive(false);
+            return;
+        }
+
+        if (bedDestination != null) destination = bedDestination;
         transform.SetPositionAndRotation(startPosition, startRotation);
+        if (infoPanel != null) infoPanel.SetActive(false);
     }
 }

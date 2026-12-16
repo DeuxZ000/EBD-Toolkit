@@ -37,13 +37,14 @@ public class NetworkedPatient : NetworkedBehaviour
             }
         }
 
-        Debug.Log($"[NetworkedPatient] networkActive={isNetworkActive}, id={context.Id}");
+        Debug.Log($"[NetworkedPatient] {name} networkActive={isNetworkActive}");
     }
 
     [System.Serializable]
     private struct Command
     {
         public string type;
+        public int step;
     }
 
     /// <summary>
@@ -65,6 +66,13 @@ public class NetworkedPatient : NetworkedBehaviour
         if (patient != null) patient.DischargeToExitLocal();
     }
 
+    /// <summary>Broadcasts a per-patient step change (doctor/nurse panel completion).</summary>
+    public void RequestCompleteStep(int step)
+    {
+        if (isNetworkActive) context.Send(JsonUtility.ToJson(new Command { type = "step", step = step }));
+        if (patient != null) patient.ApplyStep(step);
+    }
+
     public override void ProcessMessage(ReferenceCountedSceneGraphMessage message)
     {
         var cmd = JsonUtility.FromJson<Command>(message.ToString());
@@ -79,6 +87,9 @@ public class NetworkedPatient : NetworkedBehaviour
             case "discharge":
                 Debug.Log("[NetworkedPatient] Received discharge command.");
                 patient.DischargeToExitLocal();
+                break;
+            case "step":
+                patient.ApplyStep(cmd.step);
                 break;
         }
     }

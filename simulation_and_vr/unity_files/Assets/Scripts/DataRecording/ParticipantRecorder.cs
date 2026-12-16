@@ -1,4 +1,4 @@
-﻿using UnityTools.Core;
+using UnityTools.Core;
 using UnityEngine;
 
 namespace Assets.Scripts
@@ -29,6 +29,12 @@ namespace Assets.Scripts
         private void Update()
         {
             if (!isRecording)
+            {
+                return;
+            }
+
+            if (Camera == null) Camera = Camera.main;
+            if (Camera == null)
             {
                 return;
             }

@@ -53,6 +53,7 @@ public class DiagnosticsOrderSystem : NetworkedBehaviour, ITrialResettable
 
     private bool orderSent;
     private bool orderReceived;
+    private bool forceShow;
     private bool running;
     private bool done;
     private bool completed;
@@ -64,6 +65,10 @@ public class DiagnosticsOrderSystem : NetworkedBehaviour, ITrialResettable
     private bool IsDoctor => RoleManager.Instance != null &&
                              RoleManager.Instance.RoleAssigned &&
                              RoleManager.Instance.LocalRole == PlayerRole.Doctor;
+
+    private bool IsCoordinator => RoleManager.Instance != null &&
+                                  RoleManager.Instance.RoleAssigned &&
+                                  RoleManager.Instance.LocalRole == PlayerRole.Coordinator;
 
     /// <summary>True when there is no other participant in the room (single-player).</summary>
     private bool IsSolo
@@ -79,14 +84,6 @@ public class DiagnosticsOrderSystem : NetworkedBehaviour, ITrialResettable
         }
     }
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void Bootstrap()
-    {
-        if (UnityEngine.Object.FindObjectOfType<DiagnosticsOrderSystem>() != null) return;
-        var patient = GameObject.Find("Patient_NPC");
-        if (patient != null) patient.AddComponent<DiagnosticsOrderSystem>();
-    }
-
     private void Start()
     {
         SelfWire();
@@ -96,8 +93,11 @@ public class DiagnosticsOrderSystem : NetworkedBehaviour, ITrialResettable
     private void SelfWire()
     {
         if (doctorPanel == null) doctorPanel = GetComponent<DoctorEvaluationPanel>();
-        if (patient == null) patient = transform;
+        if (doctorPanel == null) doctorPanel = GetComponentInParent<DoctorEvaluationPanel>();
         if (patientAgent == null) patientAgent = GetComponent<PatientAgent>();
+        if (patientAgent == null) patientAgent = GetComponentInParent<PatientAgent>();
+        if (patient == null && patientAgent != null) patient = patientAgent.transform;
+        if (patient == null) patient = transform;
         if (step4Target == null)
         {
             foreach (var t in UnityEngine.Object.FindObjectsOfType<Target>(true))
@@ -109,10 +109,10 @@ public class DiagnosticsOrderSystem : NetworkedBehaviour, ITrialResettable
     {
         if (!Application.isPlaying) return;
         if (cam == null) cam = Camera.main;
-        if (cam == null || patient == null) return;
+        if (cam == null || patient == null || patientAgent == null) return;
 
         var stepNumber = step4Target != null ? step4Target.Number : 4;
-        var isStep = Database.CurrentTrial.TargetId == stepNumber;
+        var isStep = patientAgent.step == stepNumber;
         if (!isStep) { orderSent = false; }
 
         if (isStep && IsDoctor && !orderSent)
@@ -121,7 +121,7 @@ public class DiagnosticsOrderSystem : NetworkedBehaviour, ITrialResettable
             SendOrder();
         }
 
-        if (isStep && !IsDoctor)
+        if (isStep && !IsDoctor && !IsCoordinator)
         {
             if (running)
             {
@@ -130,11 +130,12 @@ public class DiagnosticsOrderSystem : NetworkedBehaviour, ITrialResettable
             }
 
             var near = Vector3.Distance(patient.position, cam.transform.position) <= showDistance;
-            var arrived = patientAgent == null || patientAgent.HasReachedDestination;
-            var show = near && arrived && !completed;
+            var arrived = patientAgent.HasReachedDestination;
+            var focused = PatientFlowCoordinator.IsFocused(patientAgent);
+            var show = (forceShow || (near && arrived && focused)) && !completed;
 
             if (panelRoot != null && panelRoot.activeSelf != show) panelRoot.SetActive(show);
-            if (show) { FaceCamera(); UpdateContent(); }
+            if (show) { UpdateContent(); }
         }
         else if (panelRoot != null && panelRoot.activeSelf)
         {
@@ -209,7 +210,8 @@ public class DiagnosticsOrderSystem : NetworkedBehaviour, ITrialResettable
             ? "Diagnostics result: " + string.Join(", ", selection) + " — matching."
             : "Diagnostics result: INCONCLUSIVE (wrong tests).");
 
-        if (step4Target != null) step4Target.ForceComplete();
+        if (patientAgent != null)
+            patientAgent.CompleteStep(4);
     }
 
     private void Select(string option)
@@ -254,28 +256,25 @@ public class DiagnosticsOrderSystem : NetworkedBehaviour, ITrialResettable
 
     // ----- UI -----
 
-    private void FaceCamera()
+    public void ForceShow(bool show)
     {
-        var dir = onPatientRight ? patient.right : -patient.right;
-        dir.y = 0f;
-        if (dir.sqrMagnitude < 0.0001f) dir = onPatientRight ? patient.forward : -patient.forward;
-        dir.Normalize();
-
-        var pos = patient.position + dir * panelDistance + Vector3.up * panelHeight;
-        panelRoot.transform.position = pos;
-        panelRoot.transform.rotation = Quaternion.LookRotation(pos - cam.transform.position, Vector3.up);
+        forceShow = show;
+        if (!show)
+        {
+            if (panelRoot != null) panelRoot.SetActive(false);
+        }
+        else if (panelRoot != null)
+        {
+            panelRoot.SetActive(true);
+        }
     }
 
     private void BuildUI()
     {
-        panelRoot = new GameObject("DiagnosticsPanel");
-        var canvas = panelRoot.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.WorldSpace;
-        canvas.worldCamera = Camera.main;
-        panelRoot.AddComponent<TrackedDeviceGraphicRaycaster>();
-        var rt = panelRoot.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(820f, 760f);
-        panelRoot.transform.localScale = Vector3.one * 0.001f;
+        var rt = ScreenPanelHost.CreateWindow("DiagnosticsPanel", 820f, 760f,
+            patient != null ? patient : transform, panelDistance, panelHeight, onPatientRight);
+        panelRoot = rt.gameObject;
+        panelRoot.hideFlags = HideFlags.DontSave;
 
         NewImage(panelRoot.transform, new Color(0.05f, 0.06f, 0.08f, 0.92f));
 
@@ -377,10 +376,35 @@ public class DiagnosticsOrderSystem : NetworkedBehaviour, ITrialResettable
 
     private void OnDisable()
     {
+        if (panelRoot != null) panelRoot.SetActive(false);
+    }
+
+    /// <summary>Performs the next diagnostics action for the first-person operation mode.</summary>
+    public bool PerformOperationAction()
+    {
+        if (patientAgent == null || done || completed || running) return false;
+        if (!orderReceived && !IsSolo) return false;
+
+        if (selection.Count == 0)
+        {
+            if (doctorOrder.Count > 0)
+            {
+                foreach (var d in doctorOrder) selection.Add(d);
+            }
+            else if (diagnosticOptions != null && diagnosticOptions.Length > 0)
+            {
+                selection.Add(diagnosticOptions[0]);
+            }
+        }
+
+        if (selection.Count == 0) return false;
+        OnPrimary();
+        return true;
     }
 
     public void ResetTrial()
     {
+        forceShow = false;
         selection.Clear();
         doctorOrder.Clear();
         orderSent = false;

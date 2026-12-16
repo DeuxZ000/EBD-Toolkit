@@ -44,6 +44,7 @@ public class TreatmentOrderSystem : NetworkedBehaviour, ITrialResettable
     private bool orderSent;      // doctor
     private bool orderReceived;  // nurse
     private bool completed;      // nurse
+    private bool forceShow;
     private bool hintShown;
     private bool receivedHintShown;
     private long orderMs = -1;
@@ -54,6 +55,13 @@ public class TreatmentOrderSystem : NetworkedBehaviour, ITrialResettable
     private bool IsDoctor => RoleManager.Instance != null &&
                              RoleManager.Instance.RoleAssigned &&
                              RoleManager.Instance.LocalRole == PlayerRole.Doctor;
+
+    private bool IsCoordinator => RoleManager.Instance != null &&
+                                  RoleManager.Instance.RoleAssigned &&
+                                  RoleManager.Instance.LocalRole == PlayerRole.Coordinator;
+
+    public bool OrderSent => orderSent;
+    public bool CanAdministerNow => orderReceived || IsSolo;
 
     /// <summary>True when there is no other participant in the room (single-player).</summary>
     private bool IsSolo
@@ -71,33 +79,45 @@ public class TreatmentOrderSystem : NetworkedBehaviour, ITrialResettable
 
     private void Start()
     {
+        SelfWire();
         BuildUI();
+    }
+
+    private void SelfWire()
+    {
+        if (patientAgent == null) patientAgent = GetComponent<PatientAgent>();
+        if (patientAgent == null) patientAgent = GetComponentInParent<PatientAgent>();
+        if (patient == null && patientAgent != null) patient = patientAgent.transform;
+        if (patient == null) patient = transform;
+        if (step5Target == null)
+        {
+            foreach (var t in FindObjectsOfType<Target>(true))
+                if (t.Number == 5) { step5Target = t; break; }
+        }
     }
 
     private void Update()
     {
         if (!Application.isPlaying) return;
         if (cam == null) cam = Camera.main;
-        if (cam == null || patient == null) return;
+        if (cam == null || patient == null || patientAgent == null) return;
 
         var stepNumber = step5Target != null ? step5Target.Number : 5;
-        var isStep = Database.CurrentTrial.TargetId == stepNumber;
+        var isStep = patientAgent.step == stepNumber;
         var near = Vector3.Distance(patient.position, cam.transform.position) <= showDistance;
-        var arrived = patientAgent == null || patientAgent.HasReachedDestination;
+        var arrived = patientAgent.HasReachedDestination;
+        var focused = PatientFlowCoordinator.IsFocused(patientAgent, IsDoctor);
 
-        // Doctor orders from their own station (personal panel in front of the camera);
-        // the nurse administers at the bedside.
-        var show = IsDoctor
-            ? (isStep && !orderSent && !completed)
-            : (isStep && near && arrived && !completed);
+        // All step-5 panels belong to a patient and only appear once that
+        // patient has arrived at the bedside and the viewer is close enough.
+        var show = !IsCoordinator && isStep && (forceShow || (focused && near && arrived)) &&
+                   !completed && !(IsDoctor && orderSent);
 
         if (!isStep) { hintShown = false; receivedHintShown = false; }
 
         if (panelRoot != null && panelRoot.activeSelf != show) panelRoot.SetActive(show);
         if (show)
         {
-            if (IsDoctor) PositionInFrontOfCamera();
-            else FaceCamera();
             UpdateContent();
 
             if (!hintShown)
@@ -199,7 +219,8 @@ public class TreatmentOrderSystem : NetworkedBehaviour, ITrialResettable
                 $"fidelity={trial} drug={fd} dose={fdo} route={fr} " +
                 $"latency_ms={latency} error={error}");
 
-            if (step5Target != null) step5Target.ForceComplete();
+            if (patientAgent != null)
+                patientAgent.CompleteStep(5);
         }
     }
 
@@ -243,39 +264,19 @@ public class TreatmentOrderSystem : NetworkedBehaviour, ITrialResettable
 
     // ----- UI -----
 
-    private void PositionInFrontOfCamera()
+    public void ForceShow(bool show)
     {
-        // Flat (parallel to the screen), on the left side of the view.
-        panelRoot.transform.localScale = Vector3.one * 0.00055f;
-        var t = cam.transform;
-        var pos = t.position + t.rotation * new Vector3(-0.28f, -0.02f, 0.55f);
-        panelRoot.transform.position = pos;
-        panelRoot.transform.rotation = t.rotation;
-    }
-
-    private void FaceCamera()
-    {
-        panelRoot.transform.localScale = Vector3.one * 0.001f;
-        var dir = onPatientRight ? patient.right : -patient.right;
-        dir.y = 0f;
-        if (dir.sqrMagnitude < 0.0001f) dir = onPatientRight ? patient.forward : -patient.forward;
-        dir.Normalize();
-
-        var pos = patient.position + dir * panelDistance + Vector3.up * panelHeight;
-        panelRoot.transform.position = pos;
-        panelRoot.transform.rotation = Quaternion.LookRotation(pos - cam.transform.position, Vector3.up);
+        forceShow = show;
+        if (!show && panelRoot != null) panelRoot.SetActive(false);
+        else if (show && panelRoot != null) panelRoot.SetActive(true);
     }
 
     private void BuildUI()
     {
-        panelRoot = new GameObject("TreatmentOrderPanel");
-        var canvas = panelRoot.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.WorldSpace;
-        canvas.worldCamera = Camera.main;
-        panelRoot.AddComponent<TrackedDeviceGraphicRaycaster>();
-        var rt = panelRoot.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(900f, 820f);
-        panelRoot.transform.localScale = Vector3.one * 0.001f;
+        var rt = ScreenPanelHost.CreateWindow("TreatmentOrderPanel", 900f, 820f,
+            patient != null ? patient : transform, panelDistance, panelHeight, onPatientRight);
+        panelRoot = rt.gameObject;
+        panelRoot.hideFlags = HideFlags.DontSave;
 
         NewImage(panelRoot.transform, new Color(0.05f, 0.06f, 0.08f, 0.92f));
 
@@ -388,10 +389,52 @@ public class TreatmentOrderSystem : NetworkedBehaviour, ITrialResettable
 
     private void OnDisable()
     {
+        if (panelRoot != null) panelRoot.SetActive(false);
+    }
+
+    /// <summary>Performs the next treatment action for the first-person operation mode.</summary>
+    public bool PerformOperationAction()
+    {
+        if (patientAgent == null || completed) return false;
+
+        if (IsDoctor)
+        {
+            if (orderSent) return false;
+            if (!AllSelected())
+            {
+                localSel[0] = 0;
+                localSel[1] = 0;
+                localSel[2] = 0;
+                UpdateContent();
+            }
+            OnPrimary();
+            return true;
+        }
+
+        if (!orderReceived && !IsSolo) return false;
+
+        if (!AllSelected())
+        {
+            if (orderReceived)
+            {
+                for (var i = 0; i < 3; i++) localSel[i] = receivedOrder[i];
+            }
+            else
+            {
+                localSel[0] = 0;
+                localSel[1] = 0;
+                localSel[2] = 0;
+            }
+            UpdateContent();
+        }
+
+        OnPrimary();
+        return true;
     }
 
     public void ResetTrial()
     {
+        forceShow = false;
         orderSent = false;
         orderReceived = false;
         completed = false;

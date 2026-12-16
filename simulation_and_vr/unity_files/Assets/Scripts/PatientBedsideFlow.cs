@@ -54,7 +54,7 @@ public class PatientBedsideFlow : MonoBehaviour
 
     private void Update()
     {
-        var isStep2 = StepTarget != null && Database.CurrentTrial.TargetId == StepTarget.Number;
+        var isStep2 = StepTarget != null && Patient != null && Patient.step == StepTarget.Number;
         if (!isStep2)
         {
             if (infoShown && Patient != null) Patient.HideInfo();
@@ -92,7 +92,8 @@ public class PatientBedsideFlow : MonoBehaviour
     {
         if (Patient != null) Patient.HideInfo();
         HideAll();
-        if (StepTarget != null) StepTarget.CompleteByRay();
+        if (StepTarget != null && Patient != null)
+            Patient.CompleteStep(StepTarget.Number);
     }
 
     private void HideAll()

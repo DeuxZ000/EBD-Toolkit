@@ -26,19 +26,21 @@ public class PatientStatusBoard : MonoBehaviour
 
     private void Update()
     {
-        var step = Mathf.Clamp(Database.CurrentTrial.TargetId, 0, StepLabels.Length);
-        var label = step >= 1 ? StepLabels[step - 1] : "Waiting";
-        var activeColor = step >= 1 ? new Color(0.984f, 0.549f, 0f) : new Color(0.6f, 0.6f, 0.6f);
         var emptyColor = new Color(0.32f, 0.32f, 0.32f);
 
         for (var i = 0; i < 4; i++)
         {
             var slot = slots != null && i < slots.Length ? slots[i] : null;
-            var has = slot != null;
+            var has = slot != null && slot.gameObject.activeInHierarchy;
+            var step = has ? Mathf.Clamp(slot.step, 0, StepLabels.Length + 1) : 0;
+            var label = step > 8 ? "Complete" : (step >= 1 ? StepLabels[step - 1] : "Waiting");
+            var activeColor = step >= 1
+                ? new Color(0.984f, 0.549f, 0f)
+                : new Color(0.6f, 0.6f, 0.6f);
 
             if (bedTexts != null && i < bedTexts.Length && bedTexts[i] != null)
                 bedTexts[i].text = has
-                    ? (string.IsNullOrEmpty(slot.patientBed) ? "BED --" : slot.patientBed) + " · " + slot.patientName
+                    ? (string.IsNullOrEmpty(slot.patientBed) ? "BED --" : slot.patientBed) + " · " + PatientFlowCoordinator.PatientDisplayName(slot)
                     : "EMPTY";
 
             if (statusTexts != null && i < statusTexts.Length && statusTexts[i] != null)

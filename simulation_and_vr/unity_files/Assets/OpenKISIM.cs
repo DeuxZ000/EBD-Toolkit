@@ -87,21 +87,8 @@ public class OpenKISIM : MonoBehaviour
     {
         Debug.Log("[OpenKISIM] OpenSystem() called.");
 
-        var coordinator = IsCoordinator();
-
-        // Nurse (Step 2): the bedside assessment must be finished first; coming to
-        // the KISIM computer and opening it then logs/completes that step.
-        // The coordinator may browse KISIM but must never complete clinical steps.
-        if (!coordinator &&
-            nurseKisimTarget != null &&
-            Database.CurrentTrial.TargetId == nurseKisimTarget.Number &&
-            PatientAssessmentPanel.AssessmentReadyToLog)
-        {
-            Debug.Log($"[OpenKISIM] Logging nurse step #{nurseKisimTarget.Number} in KISIM.");
-            PatientAssessmentPanel.AssessmentReadyToLog = false;
-            nurseKisimTarget.CompleteByRay();
-        }
-
+        // KISIM is a reference lookup only. Step completion is now owned by each
+        // patient's own panels, so opening KISIM must not advance any patient.
         _isBrowserOpen = true; // Lock the script from re-triggering
         if (promptText != null) promptText.gameObject.SetActive(false);
 

@@ -56,6 +56,7 @@ public class DoctorEvaluationPanel : MonoBehaviour, ITrialResettable
     /// <summary>The diagnostics the doctor has ordered (read by step 4).</summary>
     public IReadOnlyCollection<string> OrderedDiagnostics => ordered;
     private string selectedDiagnosis;
+    private bool forceShow;
     private float bubbleHideTime;
 
     private void Awake()
@@ -71,8 +72,10 @@ public class DoctorEvaluationPanel : MonoBehaviour, ITrialResettable
 
     private void InitRefs()
     {
-        if (patient == null && stepTarget != null) patient = stepTarget.transform.parent;
-        if (patientAgent == null && patient != null) patientAgent = patient.GetComponent<PatientAgent>();
+        if (patientAgent == null) patientAgent = GetComponent<PatientAgent>();
+        if (patientAgent == null) patientAgent = GetComponentInParent<PatientAgent>();
+        if (patient == null && patientAgent != null) patient = patientAgent.transform;
+        if (patient == null) patient = transform;
         if (history.Count == 0) SeedDefaults();
     }
 
@@ -105,19 +108,17 @@ public class DoctorEvaluationPanel : MonoBehaviour, ITrialResettable
     private void Update()
     {
         if (cam == null) cam = Camera.main;
-        if (cam == null || patient == null || stepTarget == null) return;
+        if (cam == null || patient == null || stepTarget == null || patientAgent == null) return;
 
-        var isStep = Database.CurrentTrial.TargetId == stepTarget.Number;
+        var isStep = patientAgent.step == stepTarget.Number;
         var near = Vector3.Distance(patient.position, cam.transform.position) <= showDistance;
-        var arrived = patientAgent == null || patientAgent.HasReachedDestination;
+        var arrived = patientAgent.HasReachedDestination;
         var roleOk = RoleManager.Instance == null || !RoleManager.Instance.RoleAssigned || RoleManager.Instance.LocalRole == PlayerRole.Doctor;
         var isCoordinator = RoleManager.Instance != null && RoleManager.Instance.RoleAssigned && RoleManager.Instance.LocalRole == PlayerRole.Coordinator;
-        var nearby = isStep && near && arrived;
-        var show = nearby && roleOk;
+        var nearby = isStep && near && arrived && PatientFlowCoordinator.IsFocused(patientAgent);
+        var show = (forceShow && isStep) || (nearby && roleOk);
 
         if (panelRoot != null && panelRoot.activeSelf != show) panelRoot.SetActive(show);
-
-        if (show) FaceCamera();
 
         if (nearby && !roleOk && !isCoordinator && Time.time >= nextPermissionHint)
         {
@@ -136,28 +137,27 @@ public class DoctorEvaluationPanel : MonoBehaviour, ITrialResettable
         }
     }
 
-    private void FaceCamera()
+    public void ForceShow(bool show)
     {
-        var dir = onPatientRight ? patient.right : -patient.right;
-        dir.y = 0f;
-        if (dir.sqrMagnitude < 0.0001f) dir = onPatientRight ? patient.forward : -patient.forward;
-        dir.Normalize();
-
-        var pos = patient.position + dir * panelDistance + Vector3.up * panelHeight;
-        panelRoot.transform.position = pos;
-        panelRoot.transform.rotation = Quaternion.LookRotation(pos - cam.transform.position, Vector3.up);
+        forceShow = show;
+        if (!show)
+        {
+            if (panelRoot != null) panelRoot.SetActive(false);
+            if (bubbleRoot != null) bubbleRoot.SetActive(false);
+            bubbleHideTime = 0f;
+        }
+        else if (panelRoot != null)
+        {
+            panelRoot.SetActive(true);
+        }
     }
 
     private void BuildUI()
     {
-        panelRoot = new GameObject("DoctorEvaluationPanel");
-        var canvas = panelRoot.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.WorldSpace;
-        canvas.worldCamera = Camera.main;
-        panelRoot.AddComponent<TrackedDeviceGraphicRaycaster>();
-        var rt = panelRoot.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(950, 1000);
-        panelRoot.transform.localScale = Vector3.one * 0.001f;
+        var rt = ScreenPanelHost.CreateWindow("DoctorEvaluationPanel", 950f, 1000f,
+            patient != null ? patient : transform, panelDistance, panelHeight, onPatientRight);
+        panelRoot = rt.gameObject;
+        panelRoot.hideFlags = HideFlags.DontSave;
 
         NewImage(panelRoot.transform, new Color(0.05f, 0.06f, 0.08f, 0.92f));
 
@@ -331,10 +331,10 @@ public class DoctorEvaluationPanel : MonoBehaviour, ITrialResettable
 
     private void OnLogKisim()
     {
-        if (stepTarget != null)
+        if (stepTarget != null && patientAgent != null)
         {
-            Debug.Log("[DoctorEvaluationPanel] Completing Step 3 (KISIM removed).");
-            stepTarget.CompleteByRay();
+            Debug.Log($"[DoctorEvaluationPanel] {patientAgent.patientName} completing step {stepTarget.Number}.");
+            patientAgent.CompleteStep(stepTarget.Number);
         }
         if (panelRoot != null) panelRoot.SetActive(false);
         if (bubbleRoot != null) bubbleRoot.SetActive(false);
@@ -342,10 +342,54 @@ public class DoctorEvaluationPanel : MonoBehaviour, ITrialResettable
 
     private void OnDisable()
     {
+        if (panelRoot != null) panelRoot.SetActive(false);
+        if (bubbleRoot != null) bubbleRoot.SetActive(false);
+    }
+
+    /// <summary>Performs the next medical-evaluation action for the first-person operation mode.</summary>
+    public bool PerformOperationAction()
+    {
+        if (patientAgent == null) return false;
+
+        foreach (var qa in history)
+        {
+            if (!asked.Contains(qa.label))
+            {
+                OnAsk(qa);
+                return true;
+            }
+        }
+
+        if (string.IsNullOrEmpty(selectedDiagnosis) && diagnosisOptions.Count > 0)
+        {
+            OnDiagnosis(diagnosisOptions[0]);
+            return true;
+        }
+
+        if (ordered.Count == 0 && diagnosticOptions.Count > 0)
+        {
+            OnDiagnostic(diagnosticOptions[0]);
+            return true;
+        }
+
+        var allHistory = true;
+        foreach (var qa in history)
+        {
+            if (!asked.Contains(qa.label)) { allHistory = false; break; }
+        }
+
+        if (allHistory && !string.IsNullOrEmpty(selectedDiagnosis) && ordered.Count > 0)
+        {
+            OnLogKisim();
+            return true;
+        }
+
+        return false;
     }
 
     public void ResetTrial()
     {
+        forceShow = false;
         asked.Clear();
         ordered.Clear();
         selectedDiagnosis = null;

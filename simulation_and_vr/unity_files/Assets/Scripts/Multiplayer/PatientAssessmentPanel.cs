@@ -8,10 +8,9 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 /// <summary>
 /// Step 2 (Nursing Assessment) panel, generated at runtime in front of the patient.
 /// The player measures vitals and asks questions; answers appear as a speech bubble
-/// above the patient (local only). Once the required items are done, "Log in KISIM"
-/// completes the step Target.
+/// above the patient (local only). Once the required items are done, the assessment
+/// completion button advances this patient's step.
 /// </summary>
-[ExecuteAlways]
 public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
 {
     [Header("Wiring")]
@@ -58,10 +57,9 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
     private float nextPermissionHint;
     private readonly Dictionary<string, Button> questionButtons = new Dictionary<string, Button>();
 
-    /// <summary>Set when the nurse has finished the bedside items and must now go to the KISIM computer.</summary>
-    public static bool AssessmentReadyToLog;
     private readonly HashSet<string> asked = new HashSet<string>();
     private bool vitalsMeasured;
+    private bool forceShow;
     private float bubbleHideTime;
 
     private void OnEnable()
@@ -77,29 +75,12 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
 
     private void InitRefs()
     {
-        if (patient == null && stepTarget != null) patient = stepTarget.transform.parent;
-        if (patientAgent == null && patient != null) patientAgent = patient.GetComponent<PatientAgent>();
+        if (patientAgent == null) patientAgent = GetComponent<PatientAgent>();
+        if (patientAgent == null) patientAgent = GetComponentInParent<PatientAgent>();
+        if (patient == null && patientAgent != null) patient = patientAgent.transform;
+        if (patient == null) patient = transform;
         if (quickAssessment.Count == 0) SeedDefaults();
     }
-
-#if UNITY_EDITOR
-    private void OnValidate()
-    {
-        if (Application.isPlaying) return;
-        UnityEditor.EditorApplication.delayCall -= RebuildEditor;
-        UnityEditor.EditorApplication.delayCall += RebuildEditor;
-    }
-
-    private void RebuildEditor()
-    {
-        if (this == null || Application.isPlaying) return;
-        DestroyGenerated();
-        InitRefs();
-        BuildUI();
-        PositionForPreview();
-        UnityEditor.SceneView.RepaintAll();
-    }
-#endif
 
     private void Start()
     {
@@ -128,23 +109,18 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
 
     private void Update()
     {
-        if (!Application.isPlaying)
-        {
-            PositionForPreview();
-            return;
-        }
+        if (!Application.isPlaying) return;
 
         if (cam == null) cam = Camera.main;
-        if (cam == null || patient == null || stepTarget == null) return;
+        if (cam == null || patient == null || stepTarget == null || patientAgent == null) return;
 
-        var isStep = Database.CurrentTrial.TargetId == stepTarget.Number;
-        if (!isStep) AssessmentReadyToLog = false;
+        var isStep = patientAgent.step == stepTarget.Number;
         var near = Vector3.Distance(patient.position, cam.transform.position) <= showDistance;
-        var arrived = patientAgent == null || patientAgent.HasReachedDestination;
+        var arrived = patientAgent.HasReachedDestination;
         var roleOk = RoleManager.Instance == null || !RoleManager.Instance.RoleAssigned || RoleManager.Instance.LocalRole == PlayerRole.Nurse;
         var isCoordinator = RoleManager.Instance != null && RoleManager.Instance.RoleAssigned && RoleManager.Instance.LocalRole == PlayerRole.Coordinator;
-        var nearby = isStep && near && arrived;
-        var show = nearby && roleOk;
+        var nearby = isStep && near && arrived && PatientFlowCoordinator.IsFocused(patientAgent);
+        var show = (forceShow && isStep) || (nearby && roleOk);
 
         if (panelRoot != null && panelRoot.activeSelf != show) panelRoot.SetActive(show);
 
@@ -152,12 +128,6 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
         {
             nextPermissionHint = Time.time + 1.5f;
             ShowAnswer("No permission — this task is for the Nurse.");
-        }
-
-        if (show)
-        {
-            FaceCamera(panelRoot, cam.transform, patient.position + Vector3.up * panelHeight,
-                new Vector3(0, 0, panelDistance));
         }
 
         if (bubbleRoot != null)
@@ -171,47 +141,18 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
         }
     }
 
-    private void FaceCamera(GameObject root, Transform cameraTransform, Vector3 targetPos, Vector3 offset)
+    public void ForceShow(bool show)
     {
-        // Place the panel on the patient's left side.
-        var left = patient.right;
-        left.y = 0f;
-        if (left.sqrMagnitude < 0.0001f) left = -patient.forward;
-        left.Normalize();
-
-        var pos = patient.position + left * panelDistance + Vector3.up * panelHeight;
-        root.transform.position = pos;
-        root.transform.rotation = Quaternion.LookRotation(pos - cameraTransform.position, Vector3.up);
-    }
-
-    private void PositionForPreview()
-    {
-        if (patient == null) return;
-
-        var c = cam != null ? cam : Camera.main;
-        var camT = c != null ? c.transform : null;
-
-        if (panelRoot != null)
+        forceShow = show;
+        if (!show)
         {
-            var left = -patient.right;
-            left.y = 0f;
-            if (left.sqrMagnitude < 0.0001f) left = -patient.forward;
-            left.Normalize();
-
-            panelRoot.transform.position = patient.position + left * panelDistance + Vector3.up * panelHeight;
-            panelRoot.transform.rotation = camT != null
-                ? Quaternion.LookRotation(panelRoot.transform.position - camT.position, Vector3.up)
-                : Quaternion.LookRotation(left, Vector3.up);
-            panelRoot.SetActive(true);
+            if (panelRoot != null) panelRoot.SetActive(false);
+            if (bubbleRoot != null) bubbleRoot.SetActive(false);
+            bubbleHideTime = 0f;
         }
-
-        if (bubbleRoot != null)
+        else if (panelRoot != null)
         {
-            bubbleRoot.transform.position = patient.position + Vector3.up * bubbleHeight + bubbleOffset;
-            bubbleRoot.transform.rotation = camT != null
-                ? Quaternion.LookRotation(bubbleRoot.transform.position - camT.position, Vector3.up)
-                : Quaternion.identity;
-            bubbleRoot.SetActive(true);
+            panelRoot.SetActive(true);
         }
     }
 
@@ -239,15 +180,10 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
     private void BuildUI()
     {
         // ----- Panel -----
-        panelRoot = new GameObject("PatientAssessmentPanel");
+        var rt = ScreenPanelHost.CreateWindow("PatientAssessmentPanel", 900f, 1000f,
+            patient != null ? patient : transform, panelDistance, panelHeight, true);
+        panelRoot = rt.gameObject;
         panelRoot.hideFlags = HideFlags.DontSave;
-        var canvas = panelRoot.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.WorldSpace;
-        canvas.worldCamera = Camera.main;
-        panelRoot.AddComponent<TrackedDeviceGraphicRaycaster>();
-        var rt = panelRoot.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(900, 1000);
-        panelRoot.transform.localScale = Vector3.one * 0.001f;
 
         var bg = NewImage(panelRoot.transform, new Color(0.05f, 0.06f, 0.08f, 0.92f));
 
@@ -281,7 +217,7 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
 
         answerText = MakeText(layoutGo.transform, "", 24, TextAlignmentOptions.TopLeft, new Color(1f, 1f, 0.8f), 70);
 
-        logButton = MakeButton(layoutGo.transform, "Complete Steps 1 & 2", OnLogKisim);
+        logButton = MakeButton(layoutGo.transform, "Complete Assessment", OnLogKisim);
         logButton.interactable = false;
 
         panelRoot.SetActive(false);
@@ -406,19 +342,54 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
 
     private void OnLogKisim()
     {
-        if (stepTarget != null)
+        if (stepTarget != null && patientAgent != null)
         {
-            Debug.Log("[PatientAssessmentPanel] Completing Steps 1 & 2 (KISIM removed).");
-            stepTarget.CompleteByRay();
+            Debug.Log($"[PatientAssessmentPanel] {patientAgent.patientName} completing step {stepTarget.Number}.");
+            patientAgent.CompleteStep(stepTarget.Number);
         }
-        ShowAnswer("Steps 1 & 2 completed.");
+        ShowAnswer("Assessment complete.");
+    }
+
+    /// <summary>Performs the next assessment action for the first-person operation mode.</summary>
+    public bool PerformOperationAction()
+    {
+        if (patientAgent == null) return false;
+
+        if (!vitalsMeasured)
+        {
+            OnMeasureVitals();
+            return true;
+        }
+
+        foreach (var qa in quickAssessment)
+        {
+            if (qa.required && !asked.Contains(qa.label))
+            {
+                OnAsk(qa);
+                return true;
+            }
+        }
+
+        var allRequired = true;
+        foreach (var qa in quickAssessment)
+        {
+            if (qa.required && !asked.Contains(qa.label)) { allRequired = false; break; }
+        }
+
+        if (allRequired)
+        {
+            OnLogKisim();
+            return true;
+        }
+
+        return false;
     }
 
     public void ResetTrial()
     {
+        forceShow = false;
         vitalsMeasured = false;
         asked.Clear();
-        AssessmentReadyToLog = false;
         foreach (var b in questionButtons.Values) b.interactable = true;
         if (logButton != null) logButton.interactable = false;
         if (answerText != null) answerText.text = "";

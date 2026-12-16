@@ -49,6 +49,7 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
     private float timer;
     private bool timerRunning;
     private bool timerDone;
+    private bool forceShow;
     private bool vitalsShown;
     private int selectedOption = -1;
     private string status = "";
@@ -60,16 +61,36 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
 
     private void Start()
     {
+        SelfWire();
         BuildUI();
+    }
+
+    private void SelfWire()
+    {
+        if (patientAgent == null) patientAgent = GetComponent<PatientAgent>();
+        if (patientAgent == null) patientAgent = GetComponentInParent<PatientAgent>();
+        if (patient == null && patientAgent != null) patient = patientAgent.transform;
+        if (patient == null) patient = transform;
+
+        if (step4 == null || step5 == null || step6 == null || step7 == null)
+        {
+            foreach (var t in FindObjectsOfType<Target>(true))
+            {
+                if (step4 == null && t.Number == 4) step4 = t;
+                if (step5 == null && t.Number == 5) step5 = t;
+                if (step6 == null && t.Number == 6) step6 = t;
+                if (step7 == null && t.Number == 7) step7 = t;
+            }
+        }
     }
 
     private void Update()
     {
         if (!Application.isPlaying) return;
         if (cam == null) cam = Camera.main;
-        if (cam == null || patient == null) return;
+        if (cam == null || patient == null || patientAgent == null) return;
 
-        var id = Database.CurrentTrial.TargetId;
+        var id = patientAgent.step;
         var target = TargetFor(id);
 
         if (id != lastStep)
@@ -85,9 +106,9 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
         var roleOk = role == null || !role.RoleAssigned ||
                      (isDoctorStep ? role.LocalRole == PlayerRole.Doctor : role.LocalRole == PlayerRole.Nurse);
         var near = Vector3.Distance(patient.position, cam.transform.position) <= showDistance;
-        var arrived = patientAgent == null || patientAgent.HasReachedDestination;
+        var arrived = patientAgent.HasReachedDestination;
         var nearby = isStep && near && arrived;
-        var show = nearby && roleOk && !isCoordinator;
+        var show = (forceShow && isStep) || (nearby && roleOk && !isCoordinator && PatientFlowCoordinator.IsFocused(patientAgent));
 
         if (timerRunning)
         {
@@ -104,7 +125,6 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
 
         if (show)
         {
-            FaceCamera();
             UpdateContent();
         }
 
@@ -150,7 +170,8 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
 
     private void UpdateContent()
     {
-        var id = Database.CurrentTrial.TargetId;
+        if (patientAgent == null) return;
+        var id = patientAgent.step;
 
         for (var i = 0; i < optionButtons.Length; i++)
             if (optionButtons[i] != null) optionButtons[i].gameObject.SetActive(false);
@@ -269,7 +290,8 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
 
     private void OnPrimary()
     {
-        var id = Database.CurrentTrial.TargetId;
+        if (patientAgent == null) return;
+        var id = patientAgent.step;
 
         switch (id)
         {
@@ -319,7 +341,8 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
 
     private void Complete(Target target)
     {
-        if (target != null) target.CompleteByRay();
+        if (target != null && patientAgent != null)
+            patientAgent.CompleteStep(target.Number);
         if (panelRoot != null) panelRoot.SetActive(false);
         if (bubbleRoot != null) bubbleRoot.SetActive(false);
     }
@@ -334,28 +357,27 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
         }
     }
 
-    private void FaceCamera()
+    public void ForceShow(bool show)
     {
-        var dir = onPatientRight ? patient.right : -patient.right;
-        dir.y = 0f;
-        if (dir.sqrMagnitude < 0.0001f) dir = onPatientRight ? patient.forward : -patient.forward;
-        dir.Normalize();
-
-        var pos = patient.position + dir * panelDistance + Vector3.up * panelHeight;
-        panelRoot.transform.position = pos;
-        panelRoot.transform.rotation = Quaternion.LookRotation(pos - cam.transform.position, Vector3.up);
+        forceShow = show;
+        if (!show)
+        {
+            if (panelRoot != null) panelRoot.SetActive(false);
+            if (bubbleRoot != null) bubbleRoot.SetActive(false);
+            bubbleHideTime = 0f;
+        }
+        else if (panelRoot != null)
+        {
+            panelRoot.SetActive(true);
+        }
     }
 
     private void BuildUI()
     {
-        panelRoot = new GameObject("StepActionPanel");
-        var canvas = panelRoot.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.WorldSpace;
-        canvas.worldCamera = Camera.main;
-        panelRoot.AddComponent<TrackedDeviceGraphicRaycaster>();
-        var rt = panelRoot.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(900f, 780f);
-        panelRoot.transform.localScale = Vector3.one * 0.001f;
+        var rt = ScreenPanelHost.CreateWindow("StepActionPanel", 900f, 780f,
+            patient != null ? patient : transform, panelDistance, panelHeight, onPatientRight);
+        panelRoot = rt.gameObject;
+        panelRoot.hideFlags = HideFlags.DontSave;
 
         NewImage(panelRoot.transform, new Color(0.05f, 0.06f, 0.08f, 0.92f));
 
@@ -475,10 +497,25 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
 
     private void OnDisable()
     {
+        if (panelRoot != null) panelRoot.SetActive(false);
+        if (bubbleRoot != null) bubbleRoot.SetActive(false);
+    }
+
+    /// <summary>Performs the current step's action for the first-person operation mode.</summary>
+    public bool PerformOperationAction()
+    {
+        if (patientAgent == null) return false;
+
+        if (patientAgent.step == 7 && selectedOption < 0)
+            selectedOption = 0;
+
+        OnPrimary();
+        return true;
     }
 
     public void ResetTrial()
     {
+        forceShow = false;
         timer = 0f;
         timerRunning = false;
         timerDone = false;
