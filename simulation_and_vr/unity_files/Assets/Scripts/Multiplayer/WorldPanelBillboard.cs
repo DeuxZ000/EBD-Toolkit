@@ -35,7 +35,10 @@ public class WorldPanelBillboard : MonoBehaviour
     {
         if (patient == null) return;
 
-        if (cam == null || !cam.isActiveAndEnabled)
+        var view = PatientViewModeController.Instance;
+        if (view != null && view.ActiveCamera != null && view.ActiveCamera.isActiveAndEnabled)
+            cam = view.ActiveCamera;
+        else if (cam == null || !cam.isActiveAndEnabled)
             cam = Camera.main;
         if (canvas != null && cam != null)
             canvas.worldCamera = cam;
