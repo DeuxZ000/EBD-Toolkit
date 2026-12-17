@@ -141,7 +141,9 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
             if (bubbleRoot.activeSelf && Time.time > bubbleHideTime) bubbleRoot.SetActive(false);
             if (bubbleRoot.activeSelf)
             {
-                bubbleRoot.transform.position = patient.position + Vector3.up * 1.7f;
+                // Shift the shortened bubble to the side away from the panel.
+                var awayFromPanel = (onPatientRight ? -patient.right : patient.right) * 0.35f;
+                bubbleRoot.transform.position = patient.position + Vector3.up * 1.7f + awayFromPanel;
                 bubbleRoot.transform.rotation = Quaternion.LookRotation(bubbleRoot.transform.position - cam.transform.position, Vector3.up);
             }
         }
@@ -418,9 +420,9 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
         var bcanvas = bubbleRoot.AddComponent<Canvas>();
         bcanvas.renderMode = RenderMode.WorldSpace;
         var brt = bubbleRoot.GetComponent<RectTransform>();
-        brt.sizeDelta = new Vector2(1150f, 220f);
+        brt.sizeDelta = new Vector2(900f, 220f);
         bubbleRoot.transform.localScale = Vector3.one * 0.001f;
-        NewImage(bubbleRoot.transform, new Color(0f, 0f, 0f, 0.75f));
+        NewImage(bubbleRoot.transform, new Color(0f, 0f, 0f, 0.75f), RoundedRectImage.SpeechBubbleRadius);
 
         var textGo = new GameObject("Text", typeof(RectTransform));
         textGo.transform.SetParent(bubbleRoot.transform, false);
@@ -439,7 +441,7 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
         bubbleRoot.SetActive(false);
     }
 
-    private Image NewImage(Transform parent, Color color)
+    private Image NewImage(Transform parent, Color color, float radius = RoundedRectImage.ContainerRadius)
     {
         var go = new GameObject("BG", typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
@@ -450,7 +452,7 @@ public class StepActionPanel : MonoBehaviour, ITrialResettable
         var img = go.GetComponent<Image>();
         img.color = color;
         img.raycastTarget = false;
-        RoundedRectImage.Apply(img, RoundedRectImage.ContainerRadius);
+        RoundedRectImage.Apply(img, radius);
         return img;
     }
 

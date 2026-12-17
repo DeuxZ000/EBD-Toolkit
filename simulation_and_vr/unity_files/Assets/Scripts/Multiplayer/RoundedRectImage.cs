@@ -10,6 +10,7 @@ public static class RoundedRectImage
 {
     public const float ContainerRadius = 28f;
     public const float ButtonRadius = 16f;
+    public const float SpeechBubbleRadius = 40f;
 
     private static readonly Dictionary<int, Sprite> Sprites = new Dictionary<int, Sprite>();
 

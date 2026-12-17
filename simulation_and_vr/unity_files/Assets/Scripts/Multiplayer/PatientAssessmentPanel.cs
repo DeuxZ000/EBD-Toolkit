@@ -135,7 +135,10 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
             if (bubbleRoot.activeSelf && Time.time > bubbleHideTime) bubbleRoot.SetActive(false);
             if (bubbleRoot.activeSelf)
             {
-                bubbleRoot.transform.position = patient.position + Vector3.up * bubbleHeight + bubbleOffset;
+                // Shift the shortened bubble to the patient's left; the panel
+                // sits on the right, so the two cannot overlap.
+                var awayFromPanel = -patient.right * 0.35f;
+                bubbleRoot.transform.position = patient.position + Vector3.up * bubbleHeight + bubbleOffset + awayFromPanel;
                 bubbleRoot.transform.rotation = Quaternion.LookRotation(bubbleRoot.transform.position - cam.transform.position, Vector3.up);
             }
         }
@@ -228,9 +231,9 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
         var bcanvas = bubbleRoot.AddComponent<Canvas>();
         bcanvas.renderMode = RenderMode.WorldSpace;
         var brt = bubbleRoot.GetComponent<RectTransform>();
-        brt.sizeDelta = new Vector2(1150f, 220f);
+        brt.sizeDelta = new Vector2(900f, 220f);
         bubbleRoot.transform.localScale = Vector3.one * 0.001f;
-        NewImage(bubbleRoot.transform, bubbleColor);
+        NewImage(bubbleRoot.transform, bubbleColor, RoundedRectImage.SpeechBubbleRadius);
 
         // Text box stretches to fill the background (aligned with BG).
         var textGo = new GameObject("Text", typeof(RectTransform));
@@ -251,7 +254,7 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
         bubbleRoot.SetActive(false);
     }
 
-    private Image NewImage(Transform parent, Color color)
+    private Image NewImage(Transform parent, Color color, float radius = RoundedRectImage.ContainerRadius)
     {
         var go = new GameObject("BG", typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
@@ -259,7 +262,7 @@ public class PatientAssessmentPanel : MonoBehaviour, ITrialResettable
         r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
         var img = go.GetComponent<Image>();
         img.color = color;
-        RoundedRectImage.Apply(img, RoundedRectImage.ContainerRadius);
+        RoundedRectImage.Apply(img, radius);
         return img;
     }
 
